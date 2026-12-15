@@ -331,7 +331,7 @@ button.vrow.all{padding-top:14px}
     <section class="band sec"><div class="in"><div><h2 id="b-vh"></h2><p class="hint" id="b-vhint">협력사를 누르면 그 협력사 블록만 볼 수 있어요.</p></div><div id="b-ven" class="vrows"></div></div></section>
     <section class="band sec"><div class="in"><h2 id="b-sh"></h2><div id="b-sm" class="sm"></div></div></section>
     <section class="band sec"><div class="in"><h2 id="b-th"></h2><div class="tw" id="b-tb"></div>
-      <p class="foot">소조 블록과 비고가 ‘이월’인 블록은 계산에서 빠져요. 대상 블록 수에는 아직 판정 전인 블록도 들어가요(원래 엑셀과 같은 방식). 연간 불량률은 월별 평균 불량률의 평균, 연간 불합격률은 불합격 건수 합 ÷ 대상 블록 수 합이에요. ‘–’는 그 달에 측정한 블록이 없다는 뜻이에요(0%와 달라요).</p></div></section>
+      <p class="foot">소조 블록과 비고가 ‘이월’인 블록은 계산에서 빠져요. 대상 블록 수에는 아직 판정 전인 블록도 들어가요(원래 엑셀과 같은 방식). 연간 불량률은 월별 평균 불량률의 평균, 연간 불합격률은 불합격 건수 합 ÷ 대상 블록 수 합이에요. ‘–’는 그 달에 계측한 블록이 없다는 뜻이에요(0%와 달라요).</p></div></section>
   </div>
 
   <div id="v-month" class="view" hidden>
@@ -414,7 +414,7 @@ button.vrow.all{padding-top:14px}
     <div class="ed-h"><h3 id="sh-t">카톡으로 공유</h3><button class="x" data-act="shclose" aria-label="닫기">✕</button></div>
     <div class="ed-b">
       <div class="g2"><label class="fl">월<select id="sh-m"></select></label><label class="fl">호선·블록 (안 넣으면 전체)<input id="sh-q" type="search" placeholder="예: 3105, B46" autocomplete="off" enterkeyhint="done"></label></div>
-      <fieldset><legend>협력사</legend><div class="opts" id="sh-v"></div></fieldset>
+      <fieldset><legend>협력사 <span class="mut">(여러 곳 고를 수 있어요)</span></legend><div class="opts" id="sh-v"></div></fieldset>
       <div class="cks"><label class="ck"><input type="checkbox" id="sh-g">협력사별로 묶기</label><label class="ck"><input type="checkbox" id="sh-s">협력사별 요약 넣기</label></div>
       <div><div class="codebar"><div class="seg" role="group" aria-label="미리 보기"><button data-pv="text" aria-pressed="true">글</button><button data-pv="img" aria-pressed="false">그래프 사진</button></div><span id="sh-n" class="mut"></span></div><pre class="code shpre" id="sh-pre"></pre><div class="shimg" id="sh-imgw" hidden><img id="sh-img" alt="공유할 그래프 사진 미리 보기"></div></div>
       <p id="sh-msg" class="hint" aria-live="polite"></p>
@@ -429,7 +429,7 @@ button.vrow.all{padding-top:14px}
     <div class="ed-b">
       <div class="g2"><label class="fl">검사계획/인양일<input type="date" id="e-plan"></label><label class="fl">확정/계측일<input type="date" id="e-conf"></label></div>
       <p class="hint" id="e-dn" hidden></p>
-      <label class="fl">불량률 (%)<input id="e-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 6.5 · 비우면 측정 전"></label>
+      <label class="fl">불량률 (%)<input id="e-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 6.5 · 비우면 계측 전"></label>
       <fieldset><legend>판정</legend><div class="opts" id="e-res"></div></fieldset>
       <fieldset><legend>상태</legend><div class="opts" id="e-st"></div></fieldset>
       <div class="cks"><label class="ck"><input type="checkbox" id="e-dk">DK 계측</label><label class="ck"><input type="checkbox" id="e-reg">등록</label></div>
@@ -442,7 +442,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.4.0';
+const APP_VERSION='1.5.0';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -493,9 +493,9 @@ function summ(rows){
   o['전체']={t,n:rt.length,avg:avg(rt),p:VEN.reduce((a,v)=>a+o[v].p,0),f,s:VEN.reduce((a,v)=>a+o[v].s,0),fr:t?f/t:0};
   return o;
 }
-function yearCalc(y){
+function yearCalc(y,flt){
   const months=[];
-  for(let m=1;m<=12;m++){const rows=monRows(y,m);months.push({m,rows,has:rows.length>0,s:summ(rows)})}
+  for(let m=1;m<=12;m++){const rows=flt?monRows(y,m).filter(flt):monRows(y,m);months.push({m,rows,has:rows.length>0,s:summ(rows)})}
   const ann={};
   for(const v of KEYS){
     const avgs=months.map(x=>x.s[v].avg).filter(a=>a>0),T=months.reduce((a,x)=>a+x.s[v].t,0),Fl=months.reduce((a,x)=>a+x.s[v].f,0);
@@ -844,7 +844,7 @@ const ppH=v=>{const t=pp(v);return t==='변동 없음'?t:`<span class="${v>0?'up
 
 function rBoard(){
   const k=S.metric,lab=k==='rate'?'평균 불량률':'불합격률',val=s=>k==='rate'?s.avg:s.fr;
-  // 측정(불량률)·대상(불합격률)이 하나도 없으면 0%가 아니라 '측정 전'
+  // 계측(불량률)·대상(불합격률)이 하나도 없으면 0%가 아니라 '계측 전'
   const hv=s=>k==='rate'?s.n>0:s.t>0;
   const B=blank(),hh=`<div class="hh"><button class="step" data-act="mprev" aria-label="이전 달"${S.m<=1?' disabled':''}>‹</button><h1>${S.y}년 ${S.m}월</h1><button class="step" data-act="mnext" aria-label="다음 달"${S.m>=12?' disabled':''}>›</button></div>`;
   document.querySelectorAll('#v-board .sec').forEach(x=>x.hidden=!!B);
@@ -855,9 +855,9 @@ function rBoard(){
     figs=`<p class="lead">${S.m}월 기록이 없어요</p>`;
     sub='<p class="meta">아래 막대를 눌러 다른 달을 볼 수 있어요.</p>';
   }else{
-    figs=`<div class="fig"><b class="num">${a.n?pct(a.avg):'–'}</b><span>평균 불량률${a.n?'':' · 측정 전'}</span></div><div class="fig f2"><b class="num">${a.t?pct(a.fr):'–'}</b><span>불합격률</span></div>`;
+    figs=`<div class="fig"><b class="num">${a.n?pct(a.avg):'–'}</b><span>평균 불량률${a.n?'':' · 계측 전'}</span></div><div class="fig f2"><b class="num">${a.t?pct(a.fr):'–'}</b><span>불합격률</span></div>`;
     if(a.n<a.t){const open=cur.rows.some(r=>r.st==='진행중'||r.st==='예정');
-      sub+=`<p class="ptag">${open?'<i class="chip sp">진행 중</i>':''}<span>측정 ${a.n}/${a.t}블록 기준${open?' · 바뀔 수 있어요':''}</span></p>`}
+      sub+=`<p class="ptag">${open?'<i class="chip sp">진행 중</i>':''}<span>계측 ${a.n}/${a.t}블록 기준${open?' · 바뀔 수 있어요':''}</span></p>`}
     if(prev&&prev.has){const pa=prev.s['전체'],ds=[];
       if(a.n&&pa.n)ds.push(`불량률 ${ppH(a.avg-pa.avg)}`);
       if(a.t&&pa.t)ds.push(`불합격률 ${ppH(a.fr-pa.fr)}`);
@@ -868,7 +868,7 @@ function rBoard(){
   const vals=Y.months.map(x=>x.has&&hv(x.s['전체'])?val(x.s['전체']):null),got=vals.filter(v=>v!=null);
   const mx=k==='fail'?1:Math.max(0.0001,...got)*1.15;
   const cols=Y.months.map((x,i)=>{const v=vals[i],on=x.m===S.m,h=v==null?0:Math.max(1,v/mx*100);
-    return `<button class="col${on?' on':''}${v!=null?' has':''}" data-m="${x.m}" style="--h:${h.toFixed(2)}%" aria-pressed="${on}" aria-label="${x.m}월 ${lab} ${v!=null?pct(v):x.has?'측정 전':'기록 없음'}"><span class="bw">${v!=null?`<i></i><b class="v">${pct(v)}</b>`:''}</span><em>${x.m}월</em></button>`}).join('');
+    return `<button class="col${on?' on':''}${v!=null?' has':''}" data-m="${x.m}" style="--h:${h.toFixed(2)}%" aria-pressed="${on}" aria-label="${x.m}월 ${lab} ${v!=null?pct(v):x.has?'계측 전':'기록 없음'}"><span class="bw">${v!=null?`<i></i><b class="v">${pct(v)}</b>`:''}</span><em>${x.m}월</em></button>`}).join('');
   F('b-hero').innerHTML=`<div class="in">${hh}
     <div class="figs">${figs}</div>${sub}
     <div class="caprow"><span class="cap">월별 ${lab} · 막대를 누르면 그 달로 바뀌어요</span><div class="seg" role="group" aria-label="그래프 지표"><button data-k="rate" aria-pressed="${k==='rate'}">불량률</button><button data-k="fail" aria-pressed="${k==='fail'}">불합격률</button></div></div>
@@ -879,16 +879,16 @@ function rBoard(){
     const vmax=k==='fail'?1:Math.max(0.0001,...KEYS.map(v=>val(cur.s[v])))*1.15;
     let worst=null;VEN.forEach(v=>{if(hv(cur.s[v])&&val(cur.s[v])>0&&(!worst||val(cur.s[v])>val(cur.s[worst])))worst=v});
     F('b-ven').innerHTML=KEYS.map(v=>{const s=cur.s[v],x=val(s),w=Math.min(1,x/vmax),ok=hv(s);
-      const info=k==='rate'?`블록 ${s.t} · 측정 ${s.n}`:`대상 ${s.t} · 불합격 ${s.f} · 특채 ${s.s}`;
+      const info=k==='rate'?`블록 ${s.t} · 계측 ${s.n}블록`:`대상 ${s.t} · 불합격 ${s.f} · 특채 ${s.s}`;
       const dd=ok&&prev&&prev.has&&hv(prev.s[v])?` · ${prev.m}월보다 ${ppH(x-val(prev.s[v]))}`:'';
-      const bar=ok?`<i class="${v==='전체'?'tot':v===worst?'hi':''}" style="width:calc((100% - 4.8em) * ${w.toFixed(4)})"></i><span>${pct(x)}</span>`:`<span class="na">${s.t?'– 측정 전':'– 블록 없음'}</span>`;
+      const bar=ok?`<i class="${v==='전체'?'tot':v===worst?'hi':''}" style="width:calc((100% - 4.8em) * ${w.toFixed(4)})"></i><span>${pct(x)}</span>`:`<span class="na">${s.t?'– 계측 전':'– 블록 없음'}</span>`;
       return `<button class="vrow${v==='전체'?' all':''}" data-act="vengo" data-v="${v}" aria-label="${v} ${S.m}월 블록 보기"><span class="vn"><b>${v}</b><small>${info}${dd}</small></span><span class="vt">${bar}</span></button>`}).join('');
   }
   F('b-sh').textContent=`협력사별 월 추이 · ${lab}`;
   const allv=[];VEN.forEach(v=>Y.months.forEach(x=>{if(x.has&&hv(x.s[v]))allv.push(val(x.s[v]))}));
   const smax=k==='fail'?1:Math.max(0.0001,...allv)*1.1;
   F('b-sm').innerHTML=VEN.map(v=>{const an=Y.ann[v],ay=k==='rate'?(an.avg>0?pct(an.avg):'–'):(an.t?pct(an.fr):'–');
-    const bars=Y.months.map(x=>{const xv=x.has&&hv(x.s[v])?val(x.s[v]):null;return `<i class="${x.m===S.m?'on':''}" style="--h:${xv==null?0:Math.max(1.5,xv/smax*100).toFixed(2)}%" title="${x.m}월 ${xv!=null?pct(xv):x.has?'측정 전':'기록 없음'}"></i>`}).join('');
+    const bars=Y.months.map(x=>{const xv=x.has&&hv(x.s[v])?val(x.s[v]):null;return `<i class="${x.m===S.m?'on':''}" style="--h:${xv==null?0:Math.max(1.5,xv/smax*100).toFixed(2)}%" title="${x.m}월 ${xv!=null?pct(xv):x.has?'계측 전':'기록 없음'}"></i>`}).join('');
     return `<div class="smc"><div class="smh"><b>${v}</b><span class="num">${ay}</span><small>${S.y}년</small></div><div class="mini" aria-hidden="true">${bars}</div><div class="mx"><span>1월</span><span>6월</span><span>12월</span></div></div>`}).join('');
   F('b-th').textContent=`월별 ${lab} 표`;
   const tm=Y.months.filter(x=>x.has),td=s=>hv(s)?`<td>${pct(val(s))}</td>`:'<td class="na">–</td>';
@@ -919,7 +919,7 @@ function rMonth(){
 const isAdmin=()=>!!(S.token&&S.pass);
 const ynChip=(l,y)=>`<i class="chip ${y?'ok':'plan'}" title="${l} ${y?'완료':'안 됨'}"><span class="lb">${l} </span>${y?'✓':'✕'}</i>`;
 function rowHTML(r,showM){
-  // DK·등록은 측정했거나 완료된 블록에만 의미가 있어서, 아직 안 한 블록에는 ✕를 늘어놓지 않아요
+  // DK·등록은 계측했거나 완료된 블록에만 의미가 있어서, 아직 안 한 블록에는 ✕를 늘어놓지 않아요
   const c=isCarry(r),yn=r.dk||r.reg||r.rate!=null||r.st==='완료';
   return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span>${yn?`<span class="c-dk">${ynChip('DK',r.dk)}</span><span class="c-rg">${ynChip('등록',r.reg)}</span>`:''}<span class="c-ca">${c?'<i class="chip carry">이월</i>':''}${r.ed&&r.ed.length?`<i class="chip edt" title="앱에서 고친 칸: ${r.ed.map(f=>EDL[f]).join(', ')}">앱 수정</i>`:''}</span>${isAdmin()&&r.k?`<span class="c-eb"><button class="ebtn" data-act="edit" data-y="${r.y}" data-k="${esc(r.k)}" aria-label="${esc(r.hull)} ${esc(r.blk)} 수정">수정</button></span>`:''}</div>`;
 }
@@ -936,7 +936,7 @@ function rList(){
   if(S.grp&&rows.length){
     const ms=q?null:summ(monRows(S.y,S.m));
     body=byVen(rows).map(g=>{const o=ms&&VEN.includes(g.v)?ms[g.v]:null;
-      const info=g.v==='소조'?' · 계산 제외':o?` · 평균 불량률 ${o.n?pct(o.avg):'측정 전'} · 불합격 ${o.f}`:'';
+      const info=g.v==='소조'?' · 계산 제외':o?` · 평균 불량률 ${o.n?pct(o.avg):'계측 전'} · 불합격 ${o.f}`:'';
       return `<div class="vg"><b>${esc(g.v)||'협력사 미정'}</b><span class="mut">${g.rows.length}블록${info}</span></div>${g.rows.map(r=>rowHTML(r,!!q)).join('')}`}).join('');
   }else body=rows.map(r=>rowHTML(r,!!q)).join('');
   F('m-list').innerHTML=loading()?'<p class="empty">불러오는 중…</p>':rows.length?(S.grp?'':hd)+body:`<p class="empty">${q?`‘${esc(q)}’ 블록을 찾지 못했어요. 호선 번호나 블록 이름 일부만 넣어 보세요.`:S.ven||S.stf?'조건에 맞는 블록이 없어요.':emptyMsg()}</p>`;
@@ -1028,20 +1028,29 @@ async function exportX(){
 }
 
 /* ---------- 카톡 공유 (글·사진·엑셀) ---------- */
-const SH={m:1,v:'',q:'',g:true,s:true,from:null,pv:'text',pk:0,pt:0};
+const SH={m:1,vs:[],q:'',g:true,s:true,from:null,pv:'text',pk:0,pt:0};
 const fullhm=t=>{if(!t)return'';const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+// 공유할 협력사: 안 고르면 전체, 여러 곳을 고르면 고른 협력사만 (다른 협력사·전체 숫자는 넣지 않아요)
+const shIn=r=>!SH.vs.length||SH.vs.includes(r.ven);
+const shOne=()=>SH.vs.length===1?SH.vs[0]:'';
+const shSel=()=>SH.vs.filter(v=>VEN.includes(v));
+const shTot=()=>`${shSel().length}개사 합계`;
+// 숫자를 낼 기준: 전체 / 한 협력사 / n개사 합계 (소조만 고르면 없음)
+const shAgg=()=>{if(!SH.vs.length)return'전체';const v=shSel();return v.length===1?v[0]:v.length?shTot():null};
+const shName=()=>SH.vs.join('·');
 function shData(){
-  const y=S.y,m=SH.m,all=monRows(y,m),q=SH.q.trim();
-  let rows=all.filter(r=>(!SH.v||r.ven===SH.v)&&qMatch(r,q));
+  const y=S.y,m=SH.m,all=monRows(y,m),q=SH.q.trim(),sel=shSel(),agg=shAgg();
+  let rows=all.filter(r=>shIn(r)&&qMatch(r,q));
   if(SH.g){const o=byVen(rows);rows=o.flatMap(g=>g.rows)}
-  const sm=summ(all),keys=!SH.s?[]:SH.v?(VEN.includes(SH.v)?[SH.v]:[]):['전체',...VEN];
-  // 다른 협력사에 보낼 때를 생각해서, 협력사를 고르면 요약에도 그 협력사만 넣어요
-  const base=SH.v?(VEN.includes(SH.v)?sm[SH.v]:null):sm['전체'],open=all.some(r=>(!SH.v||r.ven===SH.v)&&(r.st==='진행중'||r.st==='예정'));
+  const sm=summ(all.filter(shIn));if(sel.length>1)sm[shTot()]=sm['전체'];
+  const keys=!SH.s?[]:!SH.vs.length?['전체',...VEN]:sel.length>1?[shTot(),...sel]:sel;
+  // 다른 협력사에 보낼 때를 생각해서, 협력사를 고르면 요약에도 고른 협력사만 넣어요
+  const base=agg?sm[agg]:null,open=all.some(r=>shIn(r)&&(r.st==='진행중'||r.st==='예정'));
   const dd=S.data[y];
-  const sub=[dd&&dd.at?`${fullhm(dd.at)} 업데이트 기준`:'',base&&open&&base.n<base.t?`진행 중 · 측정 ${base.n}/${base.t}블록`:''].filter(Boolean).join(' · ');
-  return{y,m,all,rows,sm,keys,sub,q,title:`${y}년 ${m}월 정도지표${SH.v?' · '+SH.v:''}`};
+  const sub=[dd&&dd.at?`${fullhm(dd.at)} 업데이트 기준`:'',base&&open&&base.n<base.t?`진행 중 · 계측 ${base.n}/${base.t}블록`:''].filter(Boolean).join(' · ');
+  return{y,m,all,rows,sm,keys,sub,q,title:`${y}년 ${m}월 정도지표${SH.vs.length?' · '+shName():''}`};
 }
-const shSum=(v,o)=>`${v}: 불량률 ${o.n?pct(o.avg):'측정 전'} / 불합격률 ${o.t?pct(o.fr):'–'} (대상 ${o.t}${o.n<o.t?` · 측정 ${o.n}`:''})`;
+const shSum=(v,o)=>`${v}: 불량률 ${o.n?pct(o.avg):'계측 전'} / 불합격률 ${o.t?pct(o.fr):'–'} (대상 ${o.t}블록${o.n<o.t?` · 계측 ${o.n}블록`:''})`;
 function shMeta(r,withVen){
   const p=[];if(withVen)p.push(r.ven||'협력사 미정');
   if(r.conf)p.push('계측 '+dshort(r.conf,r.y,r.m,1));else if(r.plan)p.push('계획 '+dshort(r.plan,r.y,r.m,1));
@@ -1062,15 +1071,15 @@ function shText(d){
   if(d.keys.length){L.push('',`■ 협력사별 요약 (소조·이월 제외)`);d.keys.forEach(v=>L.push('· '+shSum(v,d.sm[v])))}
   L.push('',`■ 블록 ${d.rows.length}건`);
   if(SH.g)byVen(d.rows).forEach((g,i)=>{if(i)L.push('');L.push(`[${g.v||'협력사 미정'}] ${g.rows.length}건${g.v==='소조'?' · 계산 제외':''}`);g.rows.forEach(r=>L.push(shLine(r,false)))});
-  else d.rows.forEach(r=>L.push(shLine(r,!SH.v)));
+  else d.rows.forEach(r=>L.push(shLine(r,!shOne())));
   if(!d.rows.length)L.push('(조건에 맞는 블록이 없어요)');
   return L.join('\n');
 }
 function openShare(el){
   if(blank())return;
-  SH.from=el||null;SH.m=S.m;SH.v=S.ven;SH.q=S.tab==='month'?S.q.trim():'';SH.g=true;SH.s=true;
+  SH.from=el||null;SH.m=S.m;SH.vs=S.ven?[S.ven]:[];SH.q=S.tab==='month'?S.q.trim():'';SH.g=true;SH.s=true;
   F('sh-m').innerHTML=Array.from({length:12},(_,i)=>{const n=monRows(S.y,i+1).length;return `<option value="${i+1}"${n?'':' disabled'}>${S.y}년 ${i+1}월${n?` · ${n}블록`:' · 기록 없음'}</option>`}).join('');
-  F('sh-v').innerHTML=['',...VEN5].map(v=>`<label class="opt"><input type="radio" name="sh-v" value="${v}"><span>${v||'전체'}</span></label>`).join('');
+  F('sh-v').innerHTML=['',...VEN5].map(v=>`<label class="opt"><input type="checkbox" name="sh-v" value="${v}"><span>${v||'전체'}</span></label>`).join('');
   F('sh-q').value=SH.q;F('sh-g').checked=SH.g;F('sh-s').checked=SH.s;F('sh-msg').textContent='';
   F('sh').hidden=false;document.body.classList.add('lock');rShare();
   setTimeout(()=>F('sh').querySelector('[data-act=shtext]').focus(),30);
@@ -1078,7 +1087,7 @@ function openShare(el){
 function closeShare(){if(F('sh').hidden)return;F('sh').hidden=true;document.body.classList.remove('lock');if(SH.from&&document.contains(SH.from))SH.from.focus()}
 function rShare(){
   F('sh-m').value=String(SH.m);
-  F('sh').querySelectorAll('[name=sh-v]').forEach(i=>i.checked=i.value===SH.v);
+  F('sh').querySelectorAll('[name=sh-v]').forEach(i=>i.checked=i.value?SH.vs.includes(i.value):!SH.vs.length);
   const d=shData(),none=!d.rows.length&&!d.keys.length;
   F('sh-pre').textContent=shText(d);
   const img=SH.pv==='img';
@@ -1104,7 +1113,7 @@ async function copyText(t){
 async function shSend(kind){
   const d=shData(),msg=F('sh-msg'),btns=F('sh').querySelectorAll('.ed-f .btn');
   if(!d.rows.length&&!d.keys.length)return;
-  const fn=`정도지표_${d.y}년${d.m}월${SH.v?'_'+SH.v:''}`,an=`jeongdo_${d.y}-${String(d.m).padStart(2,'0')}${SH.v?'_'+(VROM[SH.v]||'v'):''}`;
+  const fn=`정도지표_${d.y}년${d.m}월${SH.vs.length?'_'+SH.vs.join('_'):''}`,an=`jeongdo_${d.y}-${String(d.m).padStart(2,'0')}${SH.vs.length?'_'+SH.vs.map(v=>VROM[v]||'v').join('-'):''}`;
   btns.forEach(b=>b.disabled=true);
   try{
     if(kind==='text'){
@@ -1128,50 +1137,50 @@ async function shSend(kind){
 }
 // 공유용 그래프 사진 (협력사 전달·보고용): 블록 목록 없이 불량률·불합격률 그래프만, 화면 테마와 상관없이 밝은 바탕
 // 협력사를 고르면 그 협력사 숫자만 넣고 다른 협력사는 넣지 않아요
-const chartOk=()=>!SH.v||VEN.includes(SH.v);
+const chartOk=()=>!!shAgg();
 async function shCanvas(d){
-  const v=SH.v||'전체',FAM='"Noto Sans KR",system-ui,sans-serif',NUM='"Sofia Sans Condensed","Noto Sans KR",system-ui,sans-serif';
+  const one=shOne(),sel=shSel(),multi=SH.vs.length&&sel.length>1,v=one&&VEN.includes(one)?one:sel.length===1?sel[0]:'전체',FAM='"Noto Sans KR",system-ui,sans-serif',NUM='"Sofia Sans Condensed","Noto Sans KR",system-ui,sans-serif';
   const C={bg:'#fff',ink:'#111',mut:'#625b56',line:'#e3ddd8',soft:'#f4f1ee',acc:'#ff4a1c',bar:'#8a817b',bad:'#a3121a',go:'#0f5e36',spb:'#fff0c2',sp:'#6b4800'};
-  const Y=yearCalc(d.y),cur=Y.months[d.m-1],prev=d.m>1?Y.months[d.m-2]:null,o=cur.s[v],po=prev&&prev.has?prev.s[v]:null;
+  const Y=yearCalc(d.y,SH.vs.length?shIn:null),cur=Y.months[d.m-1],prev=d.m>1?Y.months[d.m-2]:null,o=cur.s[v],po=prev&&prev.has?prev.s[v]:null;
   const okR=s=>s.n>0,okF=s=>s.t>0,p1=x=>(Math.round(x*1000+1e-7)/10).toFixed(1);
-  try{await Promise.all([...['400','600','700','800'].map(w=>document.fonts.load(`${w} 16px "Noto Sans KR"`,'0123456789%.·–▲▼ 년월정도지표평균불량률불합격특채합대상측정블록진행중기준업데이트소조이월제외협력사별추이연간전체보다변동없음관리없는달'+VEN.join(''))),document.fonts.load(`800 16px "Sofia Sans Condensed"`,'0123456789.%–')])}catch(e){}
+  try{await Promise.all([...['400','600','700','800'].map(w=>document.fonts.load(`${w} 16px "Noto Sans KR"`,'0123456789%.·–▲▼ 년월정도지표평균불량률불합격특채합대상계측블록진행중기준업데이트소조이월제외협력사별추이연간전체보다변동없음관리없는달'+VEN.join(''))),document.fonts.load(`800 16px "Sofia Sans Condensed"`,'0123456789.%–')])}catch(e){}
   const W=480,P=24,cw=W-2*P,S3=3,c=document.createElement('canvas');c.width=W*S3;c.height=2400*S3;
   const x=c.getContext('2d');x.scale(S3,S3);x.fillStyle=C.bg;x.fillRect(0,0,W,2400);
   const f=(w,z,fam)=>{x.font=`${w} ${z}px ${fam||FAM}`},tx=(t,X,Y0,al,col)=>{x.textAlign=al||'left';x.fillStyle=col||C.ink;x.fillText(t,X,Y0);return x.measureText(t).width};
   const rect=(X,Y0,w,h,col)=>{x.fillStyle=col;x.fillRect(X,Y0,w,h)};
   let y=P;
   // 머리
-  f(800,22);tx(`${d.y}년 ${d.m}월 정도지표${SH.v?' · '+SH.v:''}`,P,y+22);rect(P,y+32,40,4,C.acc);y+=46;
+  {const t=`${d.y}년 ${d.m}월 정도지표${SH.vs.length?' · '+shName():''}`;let z=22;f(800,z);while(z>15&&x.measureText(t).width>cw){z--;f(800,z)}tx(t,P,y+22)}rect(P,y+32,40,4,C.acc);y+=46;
   const dd=S.data[d.y];f(400,12);tx(`${dd&&dd.at?fullhm(dd.at)+' 업데이트 기준 · ':''}소조·이월 블록 제외`,P,y+12,'left',C.mut);y+=22;
-  const open=cur.rows.some(r=>(!SH.v||r.ven===SH.v)&&(r.st==='진행중'||r.st==='예정'));
-  if(open&&o.n<o.t){f(700,12);const t=`진행 중 · 측정 ${o.n}/${o.t}블록 기준이라 바뀔 수 있어요`,w=x.measureText(t).width;x.fillStyle=C.spb;x.beginPath();x.roundRect?x.roundRect(P,y,w+20,24,12):x.rect(P,y,w+20,24);x.fill();tx(t,P+10,y+16.5,'left',C.sp);y+=32}
+  const open=cur.rows.some(r=>r.st==='진행중'||r.st==='예정');
+  if(open&&o.n<o.t){f(700,12);const t=`진행 중 · 계측 ${o.n}/${o.t}블록 기준이라 바뀔 수 있어요`,w=x.measureText(t).width;x.fillStyle=C.spb;x.beginPath();x.roundRect?x.roundRect(P,y,w+20,24,12):x.rect(P,y,w+20,24);x.fill();tx(t,P+10,y+16.5,'left',C.sp);y+=32}
   y+=10;
   // 이 달 숫자
   const half=cw/2;
   [['평균 불량률',okR(o),o.avg,po&&okR(po)&&okR(o)?o.avg-po.avg:null],['불합격률',okF(o),o.fr,po&&okF(po)&&okF(o)?o.fr-po.fr:null]].forEach(([lab,ok,val,dl],i)=>{
     const X=P+i*half;f(700,13);tx(lab,X,y+14,'left',C.mut);
     f(800,44,NUM);tx(ok?pct(val):'–',X,y+58,'left',ok?C.ink:C.mut);
-    f(700,12);if(dl==null)tx(ok?'':(lab==='평균 불량률'?'측정 전':'대상 블록 없음'),X,y+78,'left',C.mut);
+    f(700,12);if(dl==null)tx(ok?'':(lab==='평균 불량률'?'계측 전':'대상 블록 없음'),X,y+78,'left',C.mut);
     else{const a=Math.round(Math.abs(dl)*1000+1e-7)/10;tx(a===0?`${prev.m}월과 같아요`:`${prev.m}월보다 ${dl>0?'▲':'▼'}${a.toFixed(1)}%p`,X,y+78,'left',a===0?C.mut:dl>0?C.bad:C.go)}
   });
-  y+=92;f(400,12);tx(`대상 ${o.t}블록 · 측정 ${o.n} · 합격 ${o.p} · 불합격 ${o.f} · 특채 ${o.s}`,P,y+12,'left',C.mut);y+=26;
+  y+=92;f(400,12);tx(`대상 ${o.t}블록 · 계측 ${o.n}블록 · 합격 ${o.p} · 불합격 ${o.f} · 특채 ${o.s}`,P,y+12,'left',C.mut);y+=26;
   rect(P,y,cw,1.5,C.ink);y+=18;
   // 협력사별 가로 막대 (전체를 보낼 때만)
   const hbars=(title,val,ok,sub,none)=>{
     f(800,16);tx(title,P,y+18);y+=32;
-    const keys=[...VEN,'전체'],mx=Math.max(1e-4,...keys.filter(k=>ok(cur.s[k])).map(k=>val(cur.s[k])));
-    let worst=null;VEN.forEach(k=>{const q=cur.s[k];if(ok(q)&&val(q)>0&&(!worst||val(q)>val(cur.s[worst])))worst=k});
+    const keys=[...(multi?sel:VEN),'전체'],mx=Math.max(1e-4,...keys.filter(k=>ok(cur.s[k])).map(k=>val(cur.s[k])));
+    let worst=null;keys.filter(k=>k!=='전체').forEach(k=>{const q=cur.s[k];if(ok(q)&&val(q)>0&&(!worst||val(q)>val(cur.s[worst])))worst=k});
     const nw=44,bw=cw-nw-104;
     keys.forEach(k=>{const q=cur.s[k];if(k==='전체'){rect(P,y+2,cw,1,C.line);y+=8}
-      f(k==='전체'?800:700,14);tx(k,P,y+19);
+      f(k==='전체'?800:700,14);tx(k==='전체'&&multi?'합계':k,P,y+19);
       if(ok(q)){const w=Math.max(2,val(q)/mx*bw);rect(P+nw,y+6,w,18,k==='전체'?C.ink:k===worst?C.acc:C.bar);
         f(800,15,NUM);const lw=tx(pct(val(q)),P+nw+w+6,y+20);f(400,11);tx(sub(q),P+nw+w+10+lw,y+20,'left',C.mut)}
       else{f(600,12);tx(none(q),P+nw,y+19,'left',C.mut)}
       y+=30});
     y+=16;
   };
-  if(!SH.v){
-    hbars(`${d.m}월 협력사별 평균 불량률`,q=>q.avg,okR,q=>`측정 ${q.n}`,q=>q.t?'측정 전':'블록 없음');
+  if(!SH.vs.length||multi){
+    hbars(`${d.m}월 협력사별 평균 불량률`,q=>q.avg,okR,q=>`계측 ${q.n}블록`,q=>q.t?'계측 전':'블록 없음');
     hbars(`${d.m}월 협력사별 불합격률`,q=>q.fr,okF,q=>`${q.f}/${q.t}블록`,()=>'블록 없음');
   }
   // 월별 추이 (세로 막대, 값은 %)
@@ -1184,11 +1193,12 @@ async function shCanvas(d){
     rect(P,base,cw,1.5,C.ink);y=base+30;
   };
   const an=Y.ann[v];
-  trend(`월별 평균 불량률 (%)${SH.v?' · '+SH.v:''}`,q=>q.avg,okR,an.avg>0?`${d.y}년 평균 ${pct(an.avg)}`:'');
-  trend(`월별 불합격률 (%)${SH.v?' · '+SH.v:''}`,q=>q.fr,okF,an.t?`${d.y}년 ${pct(an.fr)} (${an.f}/${an.t}블록)`:'');
+  const tl=multi?' · '+shTot():v!=='전체'?' · '+v:'';
+  trend(`월별 평균 불량률 (%)${tl}`,q=>q.avg,okR,an.avg>0?`${d.y}년 평균 ${pct(an.avg)}`:'');
+  trend(`월별 불합격률 (%)${tl}`,q=>q.fr,okF,an.t?`${d.y}년 ${pct(an.fr)} (${an.f}/${an.t}블록)`:'');
   // 바닥글
-  f(400,10.5);tx('평균 불량률: 측정한 블록 불량률의 평균 · 불합격률: 불합격 ÷ 대상 블록',P,y+8,'left',C.mut);
-  tx('막대가 없는 달은 기록이나 측정이 없는 달이에요 · 정도지표 관리',P,y+24,'left',C.mut);y+=40;
+  f(400,10.5);tx('평균 불량률: 계측한 블록 불량률의 평균 · 불합격률: 불합격 ÷ 대상 블록',P,y+8,'left',C.mut);
+  tx('막대가 없는 달은 기록이나 계측이 없는 달이에요 · 정도지표 관리',P,y+24,'left',C.mut);y+=40;
   const o2=document.createElement('canvas');o2.width=W*S3;o2.height=Math.ceil(y*S3);o2.getContext('2d').drawImage(c,0,0);
   return o2;
 }
@@ -1333,7 +1343,7 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='x-in'){const f=e.target.files&&e.target.files[0];e.target.value='';pickFile(f)}
 });
 F('q').addEventListener('input',e=>{S.q=e.target.value;rList()});
-F('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='sh-q')SH.q=t.value;else if(t.id==='sh-m')SH.m=+t.value;else if(t.name==='sh-v')SH.v=t.value;else if(t.id==='sh-g')SH.g=t.checked;else if(t.id==='sh-s')SH.s=t.checked;else return;rShare()});
+F('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='sh-q')SH.q=t.value;else if(t.id==='sh-m')SH.m=+t.value;else if(t.name==='sh-v'){const v=t.value;SH.vs=!v?[]:t.checked?[...SH.vs,v]:SH.vs.filter(x=>x!==v);SH.vs=VEN5.filter(x=>SH.vs.includes(x));if(SH.vs.length===VEN5.length)SH.vs=[]}else if(t.id==='sh-g')SH.g=t.checked;else if(t.id==='sh-s')SH.s=t.checked;else return;rShare()});
 F('sh-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!F('ed').hidden)closeEdit();else if(!F('sh').hidden)closeShare()}});
 F('ed-f').addEventListener('submit',e=>{e.preventDefault();saveEdit(false)});
