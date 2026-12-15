@@ -83,7 +83,7 @@ h2{font-size:clamp(20px,2.4vw,26px)}
 .caprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:26px}
 .cap{font-weight:700}
 .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
-.seg button{min-height:40px;padding:0 14px;border:0;background:var(--bg);font-weight:700}
+.seg button{min-height:40px;padding:0 14px;border:0;background:var(--bg);font-weight:700;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chart{display:flex;height:clamp(210px,30vw,330px);margin-top:12px;margin-right:calc(-1*var(--gr))}
 @media(min-width:720px){.chart{margin-right:0}}
@@ -292,6 +292,8 @@ button.vrow.all{padding-top:14px}
 .vg b{font-size:18px;font-weight:800}
 .vg span{font-size:14px}
 .list .vg:first-child{padding-top:10px}
+.shimg{margin-top:8px;max-height:420px;overflow:auto;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.shimg img{display:block;width:100%;height:auto}
 .shpre{white-space:pre-wrap;word-break:keep-all;font:14px/1.6 var(--body);max-height:300px}
 .shf .btn{flex:1 1 auto}
 @media(max-width:520px){.shf .btn.pri{flex-basis:100%}}
@@ -403,16 +405,16 @@ button.vrow.all{padding-top:14px}
       <div class="g2"><label class="fl">월<select id="sh-m"></select></label><label class="fl">호선·블록 (안 넣으면 전체)<input id="sh-q" type="search" placeholder="예: 3105, B46" autocomplete="off" enterkeyhint="done"></label></div>
       <fieldset><legend>협력사</legend><div class="opts" id="sh-v"></div></fieldset>
       <div class="cks"><label class="ck"><input type="checkbox" id="sh-g">협력사별로 묶기</label><label class="ck"><input type="checkbox" id="sh-s">협력사별 요약 넣기</label></div>
-      <div><div class="codebar"><b>미리 보기</b><span id="sh-n" class="mut"></span></div><pre class="code shpre" id="sh-pre"></pre></div>
+      <div><div class="codebar"><div class="seg" role="group" aria-label="미리 보기"><button data-pv="text" aria-pressed="true">글</button><button data-pv="img" aria-pressed="false">그래프 사진</button></div><span id="sh-n" class="mut"></span></div><pre class="code shpre" id="sh-pre"></pre><div class="shimg" id="sh-imgw" hidden><img id="sh-img" alt="공유할 그래프 사진 미리 보기"></div></div>
       <p id="sh-msg" class="hint" aria-live="polite"></p>
     </div>
-    <div class="ed-f shf"><button class="btn pri" data-act="shtext">카톡 글로 보내기</button><button class="btn" data-act="shimg">사진으로</button><button class="btn" data-act="shxl">엑셀 파일로</button></div>
+    <div class="ed-f shf"><button class="btn pri" data-act="shtext">카톡 글로 보내기</button><button class="btn" data-act="shimg">그래프 사진으로</button><button class="btn" data-act="shxl">엑셀 파일로</button></div>
   </div>
 </div>
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.3.0';
+const APP_VERSION='1.3.1';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -955,7 +957,7 @@ async function exportX(){
 }
 
 /* ---------- 카톡 공유 (글·사진·엑셀) ---------- */
-const SH={m:1,v:'',q:'',g:true,s:true,from:null};
+const SH={m:1,v:'',q:'',g:true,s:true,from:null,pv:'text',pk:0,pt:0};
 const fullhm=t=>{if(!t)return'';const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
 function shData(){
   const y=S.y,m=SH.m,all=monRows(y,m),q=SH.q.trim();
@@ -1008,8 +1010,13 @@ function rShare(){
   F('sh').querySelectorAll('[name=sh-v]').forEach(i=>i.checked=i.value===SH.v);
   const d=shData(),none=!d.rows.length&&!d.keys.length;
   F('sh-pre').textContent=shText(d);
-  F('sh-n').textContent=`블록 ${d.rows.length}건`;
-  F('sh').querySelectorAll('.ed-f .btn').forEach(b=>b.disabled=none);
+  const img=SH.pv==='img';
+  F('sh').querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pv===SH.pv)));
+  F('sh-pre').hidden=img;F('sh-imgw').hidden=!img;
+  F('sh-n').textContent=img?'':`블록 ${d.rows.length}건`;
+  F('sh').querySelectorAll('.ed-f .btn').forEach(b=>b.disabled=b.dataset.act==='shimg'?!chartOk():none);
+  F('sh-msg').textContent=!chartOk()?'소조는 계산에서 빠져서 그래프 사진을 만들 수 없어요. 글이나 엑셀로 보내 주세요.':img&&d.q?'그래프 사진에는 호선·블록 검색이 적용되지 않아요. 그 달 전체 숫자로 그려요.':'';
+  if(img&&chartOk()){const k=++SH.pk;clearTimeout(SH.pt);SH.pt=setTimeout(async()=>{try{const c=await shCanvas(shData());if(k!==SH.pk)return;const u=c.toDataURL('image/png');F('sh-img').src=u}catch(e){}},120)}
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 // 공유창이 안 되면 파일로 저장해요. 저장 파일 이름은 기기마다 한글이 깨질 수 있어서 영문으로 해요
@@ -1034,9 +1041,9 @@ async function shSend(kind){
       if(navigator.share){try{await navigator.share({text:t});msg.textContent='';return}catch(e){if(e&&e.name==='AbortError')return}}
       await copyText(t);msg.textContent='글을 복사했어요. 카톡 채팅방에 붙여 넣어 주세요.';toast('글을 복사했어요. 카톡에 붙여 넣어 주세요');
     }else if(kind==='img'){
-      msg.textContent='사진 만드는 중…';
-      const blob=await shImage(d),r=await shareFile(new File([blob],fn+'.png',{type:'image/png'}),an+'.png');
-      msg.textContent=r==='saved'?`사진(${an}.png)을 저장했어요. 카톡 채팅방에서 + → 앨범에서 골라 보내 주세요.`:'';
+      msg.textContent='그래프 사진 만드는 중…';
+      if(!chartOk())return;const blob=await shImage(d),r=await shareFile(new File([blob],fn+'_그래프.png',{type:'image/png'}),an+'_chart.png');
+      msg.textContent=r==='saved'?`그래프 사진(${an}_chart.png)을 저장했어요. 카톡 채팅방에서 + → 앨범에서 골라 보내 주세요.`:'';
     }else{
       msg.textContent='엑셀 파일 만드는 중…';
       const X=await loadX(),wb=X.utils.book_new();
@@ -1048,48 +1055,73 @@ async function shSend(kind){
   }catch(e){msg.textContent=kind==='xl'?'엑셀 파일을 만들지 못했어요. 인터넷 연결을 확인해 주세요.':kind==='img'?'사진을 만들지 못했어요.':'공유하지 못했어요. 다시 해 주세요.'}
   finally{btns.forEach(b=>b.disabled=false)}
 }
-// 공유용 사진: 화면 테마와 상관없이 밝은 바탕으로 그려요
-async function shImage(d){
-  const FAM='"Noto Sans KR",system-ui,sans-serif',C={bg:'#fff',ink:'#111',mut:'#625b56',line:'#e3ddd8',soft:'#f4f1ee',acc:'#ff4a1c',bad:'#a3121a',sp:'#6b4800',go:'#0f5e36'};
-  try{const t=shText(d)+'0123456789%·–✓✕';await Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px "Noto Sans KR"`,t)))}catch(e){}
-  const W=640,P=28,RH=54,groups=SH.g?byVen(d.rows):[{v:null,rows:d.rows}];
-  let H=P+50+(d.sub?24:0)+(d.q?24:0)+12;
-  if(d.keys.length)H+=40+34+d.keys.length*34+20;
-  H+=42;groups.forEach(g=>{if(g.v!==null)H+=44;H+=g.rows.length*RH});if(!d.rows.length)H+=40;H+=48;
-  const sc=Math.min(2,30000/H),c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);
-  const x=c.getContext('2d');x.scale(sc,sc);x.textBaseline='alphabetic';
-  const f=(w,z)=>{x.font=`${w} ${z}px ${FAM}`},tx=(t,X,Y,al,col)=>{x.textAlign=al||'left';x.fillStyle=col||C.ink;x.fillText(t,X,Y)};
-  const fit=(t,mw)=>{if(x.measureText(t).width<=mw)return t;while(t.length>1&&x.measureText(t+'…').width>mw)t=t.slice(0,-1);return t+'…'};
-  const hl=(Y,col,w)=>{x.fillStyle=col;x.fillRect(P,Y,W-2*P,w||1)};
-  x.fillStyle=C.bg;x.fillRect(0,0,W,H);
-  let y=P;f(800,26);tx(fit(d.title,W-2*P),P,y+26);x.fillStyle=C.acc;x.fillRect(P,y+38,48,5);y+=50;
-  f(400,14);if(d.sub){tx(fit(d.sub,W-2*P),P,y+18,'left',C.mut);y+=24}
-  if(d.q){tx(fit('호선·블록: '+d.q,W-2*P),P,y+18,'left',C.mut);y+=24}
-  y+=12;
-  if(d.keys.length){
-    f(800,17);tx('협력사별 요약',P,y+24);f(400,12);tx('소조·이월 제외',W-P,y+24,'right',C.mut);y+=40;
-    const cols=[['대상',230,o=>String(o.t)],['측정',290,o=>String(o.n)],['평균 불량률',400,o=>o.n?pct(o.avg):'–'],['불합격',462,o=>String(o.f)],['특채',520,o=>String(o.s)],['불합격률',W-P,o=>o.t?pct(o.fr):'–']];
-    f(700,12);tx('협력사',P,y+20,'left',C.mut);cols.forEach(([h,X])=>tx(h,X,y+20,'right',C.mut));hl(y+29,C.ink,2);y+=34;
-    d.keys.forEach(v=>{const o=d.sm[v],tot=v==='전체';f(tot?800:400,15);tx(v,P,y+22);cols.forEach(([,X,g])=>{const t=g(o);tx(t,X,y+22,'right',t==='–'?C.mut:C.ink)});hl(y+33,tot?C.ink:C.line,tot?2:1);y+=34});
-    y+=20;
-  }
-  f(800,17);tx(`블록 ${d.rows.length}건`,P,y+24);y+=42;
-  if(!d.rows.length){f(400,14);tx('조건에 맞는 블록이 없어요',P,y+24,'left',C.mut);y+=40}
-  groups.forEach(g=>{
-    if(g.v!==null){x.fillStyle=C.soft;x.fillRect(P,y+4,W-2*P,34);f(800,15);const nm=g.v||'협력사 미정';tx(nm,P+12,y+27);const nw=x.measureText(nm).width;f(400,13);tx(`${g.rows.length}건${g.v==='소조'?' · 계산 제외':''}`,P+20+nw,y+27,'left',C.mut);y+=44}
-    g.rows.forEach(r=>{
-      f(800,16);const rt=r.rate!=null?pct(r.rate):'–';tx(rt,W-P,y+21,'right',r.rate!=null?C.ink:C.mut);const rw=x.measureText(rt).width;
-      f(700,16);const id=fit(`${r.hull} ${r.blk}`,W-2*P-rw-20);tx(id,P,y+21);
-      f(700,13);let rx=W-P;
-      if(r.st){tx(r.st,rx,y+42,'right',r.st==='진행중'?C.go:C.mut);rx-=x.measureText(r.st).width+6}
-      if(r.res){if(r.st){tx('·',rx,y+42,'right',C.mut);rx-=x.measureText('·').width+6}tx(r.res,rx,y+42,'right',r.res==='불합격'?C.bad:r.res==='특채'?C.sp:C.ink);rx-=x.measureText(r.res).width}
-      f(400,13);tx(fit(shMeta(r,SH.g?false:!SH.v),rx-P-14),P,y+42,'left',C.mut);
-      hl(y+RH-1,C.line);y+=RH;
-    });
+// 공유용 그래프 사진 (협력사 전달·보고용): 블록 목록 없이 불량률·불합격률 그래프만, 화면 테마와 상관없이 밝은 바탕
+// 협력사를 고르면 그 협력사 숫자만 넣고 다른 협력사는 넣지 않아요
+const chartOk=()=>!SH.v||VEN.includes(SH.v);
+async function shCanvas(d){
+  const v=SH.v||'전체',FAM='"Noto Sans KR",system-ui,sans-serif',NUM='"Sofia Sans Condensed","Noto Sans KR",system-ui,sans-serif';
+  const C={bg:'#fff',ink:'#111',mut:'#625b56',line:'#e3ddd8',soft:'#f4f1ee',acc:'#ff4a1c',bar:'#8a817b',bad:'#a3121a',go:'#0f5e36',spb:'#fff0c2',sp:'#6b4800'};
+  const Y=yearCalc(d.y),cur=Y.months[d.m-1],prev=d.m>1?Y.months[d.m-2]:null,o=cur.s[v],po=prev&&prev.has?prev.s[v]:null;
+  const okR=s=>s.n>0,okF=s=>s.t>0,p1=x=>(Math.round(x*1000+1e-7)/10).toFixed(1);
+  try{await Promise.all([...['400','600','700','800'].map(w=>document.fonts.load(`${w} 16px "Noto Sans KR"`,'0123456789%.·–▲▼ 년월정도지표평균불량률불합격특채합대상측정블록진행중기준업데이트소조이월제외협력사별추이연간전체보다변동없음관리없는달'+VEN.join(''))),document.fonts.load(`800 16px "Sofia Sans Condensed"`,'0123456789.%–')])}catch(e){}
+  const W=480,P=24,cw=W-2*P,S3=3,c=document.createElement('canvas');c.width=W*S3;c.height=2400*S3;
+  const x=c.getContext('2d');x.scale(S3,S3);x.fillStyle=C.bg;x.fillRect(0,0,W,2400);
+  const f=(w,z,fam)=>{x.font=`${w} ${z}px ${fam||FAM}`},tx=(t,X,Y0,al,col)=>{x.textAlign=al||'left';x.fillStyle=col||C.ink;x.fillText(t,X,Y0);return x.measureText(t).width};
+  const rect=(X,Y0,w,h,col)=>{x.fillStyle=col;x.fillRect(X,Y0,w,h)};
+  let y=P;
+  // 머리
+  f(800,22);tx(`${d.y}년 ${d.m}월 정도지표${SH.v?' · '+SH.v:''}`,P,y+22);rect(P,y+32,40,4,C.acc);y+=46;
+  const dd=S.data[d.y];f(400,12);tx(`${dd&&dd.at?fullhm(dd.at)+' 업데이트 기준 · ':''}소조·이월 블록 제외`,P,y+12,'left',C.mut);y+=22;
+  const open=cur.rows.some(r=>(!SH.v||r.ven===SH.v)&&(r.st==='진행중'||r.st==='예정'));
+  if(open&&o.n<o.t){f(700,12);const t=`진행 중 · 측정 ${o.n}/${o.t}블록 기준이라 바뀔 수 있어요`,w=x.measureText(t).width;x.fillStyle=C.spb;x.beginPath();x.roundRect?x.roundRect(P,y,w+20,24,12):x.rect(P,y,w+20,24);x.fill();tx(t,P+10,y+16.5,'left',C.sp);y+=32}
+  y+=10;
+  // 이 달 숫자
+  const half=cw/2;
+  [['평균 불량률',okR(o),o.avg,po&&okR(po)&&okR(o)?o.avg-po.avg:null],['불합격률',okF(o),o.fr,po&&okF(po)&&okF(o)?o.fr-po.fr:null]].forEach(([lab,ok,val,dl],i)=>{
+    const X=P+i*half;f(700,13);tx(lab,X,y+14,'left',C.mut);
+    f(800,44,NUM);tx(ok?pct(val):'–',X,y+58,'left',ok?C.ink:C.mut);
+    f(700,12);if(dl==null)tx(ok?'':(lab==='평균 불량률'?'측정 전':'대상 블록 없음'),X,y+78,'left',C.mut);
+    else{const a=Math.round(Math.abs(dl)*1000+1e-7)/10;tx(a===0?`${prev.m}월과 같아요`:`${prev.m}월보다 ${dl>0?'▲':'▼'}${a.toFixed(1)}%p`,X,y+78,'left',a===0?C.mut:dl>0?C.bad:C.go)}
   });
-  f(400,12);tx('정도지표 관리 · 소조와 이월 블록은 요약 계산에서 빠져요',P,y+28,'left',C.mut);
-  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('img')),'image/png'));
+  y+=92;f(400,12);tx(`대상 ${o.t}블록 · 측정 ${o.n} · 합격 ${o.p} · 불합격 ${o.f} · 특채 ${o.s}`,P,y+12,'left',C.mut);y+=26;
+  rect(P,y,cw,1.5,C.ink);y+=18;
+  // 협력사별 가로 막대 (전체를 보낼 때만)
+  const hbars=(title,val,ok,sub,none)=>{
+    f(800,16);tx(title,P,y+18);y+=32;
+    const keys=[...VEN,'전체'],mx=Math.max(1e-4,...keys.filter(k=>ok(cur.s[k])).map(k=>val(cur.s[k])));
+    let worst=null;VEN.forEach(k=>{const q=cur.s[k];if(ok(q)&&val(q)>0&&(!worst||val(q)>val(cur.s[worst])))worst=k});
+    const nw=44,bw=cw-nw-104;
+    keys.forEach(k=>{const q=cur.s[k];if(k==='전체'){rect(P,y+2,cw,1,C.line);y+=8}
+      f(k==='전체'?800:700,14);tx(k,P,y+19);
+      if(ok(q)){const w=Math.max(2,val(q)/mx*bw);rect(P+nw,y+6,w,18,k==='전체'?C.ink:k===worst?C.acc:C.bar);
+        f(800,15,NUM);const lw=tx(pct(val(q)),P+nw+w+6,y+20);f(400,11);tx(sub(q),P+nw+w+10+lw,y+20,'left',C.mut)}
+      else{f(600,12);tx(none(q),P+nw,y+19,'left',C.mut)}
+      y+=30});
+    y+=16;
+  };
+  if(!SH.v){
+    hbars(`${d.m}월 협력사별 평균 불량률`,q=>q.avg,okR,q=>`측정 ${q.n}`,q=>q.t?'측정 전':'블록 없음');
+    hbars(`${d.m}월 협력사별 불합격률`,q=>q.fr,okF,q=>`${q.f}/${q.t}블록`,()=>'블록 없음');
+  }
+  // 월별 추이 (세로 막대, 값은 %)
+  const trend=(title,val,ok,ann)=>{
+    f(800,16);tx(title,P,y+18);f(600,12);tx(ann,W-P,y+18,'right',C.mut);y+=30;
+    const vals=Y.months.map(m=>m.has&&ok(m.s[v])?val(m.s[v]):null),mx=Math.max(1e-4,...vals.filter(a=>a!=null)),ch=104,base=y+18+ch,cwid=cw/12;
+    vals.forEach((a,i)=>{const cx=P+i*cwid+cwid/2,on=i===d.m-1;
+      if(a!=null){const h=Math.max(1.5,a/mx*ch);rect(P+i*cwid+3,base-h,cwid-6,h,on?C.acc:C.bar);f(on?800:600,11);tx(p1(a),cx,base-h-4,'center',on?C.ink:C.mut)}
+      f(on?800:500,11);tx(`${i+1}월`,cx,base+15,'center',on?C.ink:C.mut)});
+    rect(P,base,cw,1.5,C.ink);y=base+30;
+  };
+  const an=Y.ann[v];
+  trend(`월별 평균 불량률 (%)${SH.v?' · '+SH.v:''}`,q=>q.avg,okR,an.avg>0?`${d.y}년 평균 ${pct(an.avg)}`:'');
+  trend(`월별 불합격률 (%)${SH.v?' · '+SH.v:''}`,q=>q.fr,okF,an.t?`${d.y}년 ${pct(an.fr)} (${an.f}/${an.t}블록)`:'');
+  // 바닥글
+  f(400,10.5);tx('평균 불량률: 측정한 블록 불량률의 평균 · 불합격률: 불합격 ÷ 대상 블록',P,y+8,'left',C.mut);
+  tx('막대가 없는 달은 기록이나 측정이 없는 달이에요 · 정도지표 관리',P,y+24,'left',C.mut);y+=40;
+  const o2=document.createElement('canvas');o2.width=W*S3;o2.height=Math.ceil(y*S3);o2.getContext('2d').drawImage(c,0,0);
+  return o2;
 }
+async function shImage(d){const c=await shCanvas(d);return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('img')),'image/png'))}
 
 /* ---------- small things ---------- */
 let tT;
@@ -1155,6 +1187,7 @@ document.addEventListener('click',e=>{
   if(d.k){S.metric=d.k;keep();return rBoard()}
   if(d.ven!==undefined){S.ven=d.ven;return render()}
   if(d.grp!==undefined){S.grp=d.grp==='1';keep();return rMonth()}
+  if(d.pv){SH.pv=d.pv;return rShare()}
 });
 document.addEventListener('change',e=>{
   if(e.target.id==='yr'){S.y=+e.target.value;defMonth();S.chipKey='';render()}
