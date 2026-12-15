@@ -305,8 +305,7 @@ body{margin:0}
       <div class="tools">
         <input id="q" type="search" placeholder="호선·블록 찾기 (올해 전체)" aria-label="호선이나 블록 찾기" autocomplete="off">
         <select id="fst" aria-label="상태로 거르기"><option value="">상태 전체</option><option value="예정">예정</option><option value="진행중">진행중</option><option value="완료">완료</option></select>
-        <a class="btn pri" id="m-edit" href="#" target="_blank" rel="noopener" hidden>구글 시트에서 고치기</a>
-      </div>
+              </div>
       <div class="vchips" id="m-ven" aria-label="협력사로 거르기"></div>
       <div id="m-list" class="list"></div>
     </div></section>
@@ -322,28 +321,35 @@ body{margin:0}
 
   <div id="v-set" class="view" hidden>
     <section class="band xl"><div class="in">
-      <h2>구글 시트 연결</h2>
-      <p>연도마다 구글 시트를 하나씩 연결해요. 시트에서 고치면 앱을 열 때마다, 열어 둔 동안에는 5분마다 새 내용으로 바뀌어요.</p>
-      <div id="c-list"></div>
-      <div class="gform">
-        <select id="c-year" aria-label="연결할 연도"></select>
-        <input id="c-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="웹 앱 주소">
-        <button class="btn pri" id="c-go" data-act="connect">연결</button>
-      </div>
-      <p id="c-msg" class="mut" aria-live="polite"></p>
-      <details class="guide" id="guide">
-        <summary>처음 한 번: 시트에 연결 스크립트 붙이기 (PC에서 5분)</summary>
-        <ol class="steps">
-          <li>구글 드라이브에 정도지표관리 엑셀을 올리고, 열어서 <b>파일 → Google Sheets로 저장</b>을 눌러요.</li>
-          <li>구글 시트에서 <b>확장 프로그램 → Apps Script</b>를 열어요.</li>
-          <li>원래 있던 코드를 지우고 아래 코드를 붙여 넣은 뒤 저장(디스크 아이콘)을 눌러요.</li>
-          <li>오른쪽 위 <b>배포 → 새 배포</b> → 톱니바퀴에서 <b>웹 앱</b>을 고르고, 실행은 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>로 하고 배포해요.</li>
-          <li><b>액세스 승인</b> → 계정 선택. “Google에서 확인하지 않은 앱”이 나오면 <b>고급 → 이동</b>을 눌러 허용해요. 내 시트에 붙인 내 스크립트라 괜찮아요.</li>
-          <li>나온 <b>웹 앱 URL</b>(…/exec로 끝나요)을 복사해서 위 칸에 붙여 넣고 <b>연결</b>을 눌러요.</li>
-        </ol>
-        <div class="codebar"><b>연결 스크립트</b><button class="btn" data-act="copycode" id="copybtn">코드 복사</button></div>
-        <pre class="code" id="gs-code"></pre>
-        <p class="mut">웹 앱 주소를 아는 사람은 시트의 1월~12월 내용을 볼 수 있어요. 주소는 필요한 사람에게만 알려 주세요. 시트 자체는 비공개로 둬도 돼요. 다음 해에는 시트를 <b>파일 → 사본 만들기</b>로 복사하면 스크립트도 같이 복사돼요. 그 사본에서 4~6번만 다시 하면 돼요.</p>
+      <h2>데이터</h2>
+      <p>관리자가 올린 엑셀 내용을 이 앱을 설치한 모든 사람이 똑같이 봐요. 앱을 열 때마다, 열어 둔 동안에는 5분마다 새 내용을 확인해요.</p>
+      <div id="d-list"></div>
+      <div class="acts"><button class="btn" data-act="refresh">지금 새로고침</button></div>
+      <h3 class="dh">팀 비밀번호</h3>
+      <p class="mut">데이터는 팀 비밀번호로 잠겨 있어요. 관리자에게 받은 비밀번호를 한 번만 넣으면 돼요. 관리자는 여기서 정한 비밀번호로 데이터를 잠가요.</p>
+      <div class="gform"><input id="p-in" type="password" autocomplete="off" placeholder="팀 비밀번호" aria-label="팀 비밀번호"><button class="btn pri" data-act="pass">저장</button></div>
+      <p id="p-msg" class="mut" aria-live="polite"></p>
+      <details class="guide" id="admin">
+        <summary>관리자: 내 엑셀로 업데이트</summary>
+        <div id="a-tok-off">
+          <p>처음 한 번, 이 앱이 GitHub 저장소에 데이터를 올릴 수 있게 토큰을 넣어요. PC에서 하면 3분쯤 걸려요.</p>
+          <ol class="steps">
+            <li>github.com에 로그인 → 오른쪽 위 프로필 → <b>Settings</b> → 맨 아래 <b>Developer settings</b></li>
+            <li><b>Personal access tokens → Fine-grained tokens → Generate new token</b></li>
+            <li>이름은 아무거나, 기간(Expiration)은 길게, Repository access는 <b>Only select repositories</b>에서 <b>work</b>를 골라요.</li>
+            <li><b>Permissions</b>에서 <b>Contents</b>를 <b>Read and write</b>로 바꾸고 <b>Generate token</b>을 눌러요.</li>
+            <li>나온 토큰(github_pat_로 시작해요)을 복사해서 아래에 붙여 넣어요. 이 기기에만 저장돼요.</li>
+          </ol>
+          <div class="gform"><input id="t-in" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub 토큰"><button class="btn pri" data-act="token">저장</button></div>
+        </div>
+        <div id="a-tok-on" hidden><p><b>GitHub 연결됨</b> · <span id="a-repo"></span></p><div class="acts"><button class="btn dng" data-act="untoken" id="untok">토큰 지우기</button></div></div>
+        <p id="t-msg" class="mut" aria-live="polite"></p>
+        <div id="a-up" hidden>
+          <hr>
+          <p>정도지표관리 엑셀을 고르면 지금 데이터와 비교해서 달라진 블록만 보여 줘요. <b>모두에게 반영</b>을 누르면 1~2분 뒤 모든 사람 앱에 보여요.</p>
+          <label class="file pri"><input id="x-in" type="file" accept=".xlsx,.xlsm"><span>엑셀 파일 고르기</span></label>
+          <div id="x-prev" aria-live="polite"></div>
+        </div>
       </details>
       <hr>
       <h2>엑셀로 받기</h2>
@@ -360,18 +366,19 @@ body{margin:0}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.1.0';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const str=v=>v==null?'':String(v);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pct=v=>(v==null||!isFinite(v))?'–':(Math.round(v*1000+1e-7)/10).toFixed(1)+'%';
 const pp=v=>{const a=Math.round(Math.abs(v)*1000+1e-7)/10;return a===0?'변동 없음':(v>0?'▲':'▼')+a.toFixed(1)+'%p'};
 const NOW=new Date(),TY=NOW.getFullYear(),TM=NOW.getMonth()+1,TODAY=new Date(TY,NOW.getMonth(),NOW.getDate());
-const SCRIPT_RE=/^https:\/\/script\.google\.com\/(?:a\/macros\/[^\/?#\s]+|macros)\/s\/[A-Za-z0-9_-]+\/exec$/;
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const REPO=(()=>{const h=location.hostname;if(h.endsWith('.github.io')){const seg=location.pathname.split('/').filter(Boolean)[0];return{owner:h.split('.')[0],repo:seg||h}}return{owner:'haminsu8-dotcom',repo:'work'}})();
 
-const S={rows:[],src:{},data:{},st:{},tab:'board',y:TY,m:TM,metric:'rate',q:'',ven:'',stf:'',ylist:'',chipKey:'',lastFetch:0,fetching:false,bip:null,unArm:null,unT:0};
+const S={rows:[],data:{},index:null,noData:false,st:{},pass:'',token:'',tab:'board',y:TY,m:TM,metric:'rate',q:'',ven:'',stf:'',ylist:'',chipKey:'',lastFetch:0,fetching:false,offline:false,bip:null,imp:null,busy:false,tokArm:false,tokT:0};
 
 /* ---------- rules (same as the 엑셀) ---------- */
 function pd(s,y,m){
@@ -415,7 +422,7 @@ function yearCalc(y){
   return{months,ann};
 }
 
-/* ---------- reading the sheet ---------- */
+/* ---------- reading the 엑셀 ---------- */
 const chk=v=>v===true||v===1||['✓','✔','v','V','o','O','1','Y','y','TRUE','true'].includes(String(v??'').trim());
 function dOrT(c){
   if(!c||c.t==='z'||c.v==null||c.v==='')return'';
@@ -435,91 +442,184 @@ function parseGrid(get,n,m){
   let end=n-1;for(let r=start;r<n;r++){if(T(r,0).includes('요약')){end=r-1;break}}
   const out=[];
   for(let r=start;r<=end;r++){
-    const hull=T(r,0),blk=T(r,1);if(!hull&&!blk)continue;
-    out.push({m,ord:r+1,hull,blk,ven:T(r,2),plan:dOrT(get(r,3)),conf:dOrT(get(r,4)),dk:chk(T(r,5)),reg:chk(T(r,6)),rate:rateOf(get(r,7)),res:T(r,8),st:T(r,9),kt:T(r,10)});
+    const hull=T(r,0),blk=T(r,1);if(!hull&&!blk)continue;const kc=get(r,10);
+    out.push({m,ord:r+1,hull,blk,ven:T(r,2),plan:dOrT(get(r,3)),conf:dOrT(get(r,4)),dk:chk(T(r,5)),reg:chk(T(r,6)),rate:rateOf(get(r,7)),res:T(r,8),st:T(r,9),kf:!!(kc&&kc.f),kt:T(r,10)});
   }
   return out;
 }
+function parseWb(X,buf){
+  const wb=X.read(buf,{type:'array',cellFormula:true,cellDates:false,sheetStubs:true}),recs=[];
+  for(const name of wb.SheetNames){
+    const mm=/^\s*(\d{1,2})\s*월\s*$/.exec(name);if(!mm)continue;const m=+mm[1];if(m<1||m>12)continue;
+    const ws=wb.Sheets[name];if(!ws||!ws['!ref'])continue;const R=X.utils.decode_range(ws['!ref']);
+    recs.push(...parseGrid((r,c)=>ws[X.utils.encode_cell({r,c})],R.e.r+1,m));
+  }
+  return recs;
+}
 function finalize(r,y){
   const d={y,m:r.m,ord:r.ord,hull:r.hull,blk:r.blk,ven:r.ven,plan:r.plan,conf:r.conf,dk:r.dk,reg:r.reg,rate:r.rate,res:r.res,st:r.st,carry:null};
-  const auto=autoCarry(d),said=r.kt.includes('이월');d.carry=said===auto?null:said;
+  if(!r.kf){const auto=autoCarry(d);d.carry=r.kt.includes('이월')?(auto?null:true):(auto?false:null)}
   return d;
 }
-const cellOf=v=>v==null||v===''?null:typeof v==='object'&&v&&typeof v.d==='string'?{t:'s',v:v.d}:typeof v==='number'?{t:'n',v}:typeof v==='boolean'?{t:'b',v}:{t:'s',v:String(v)};
-function recsFrom(d,y){
-  const recs=[],months=[];
-  for(const [k,grid] of Object.entries((d&&d.months)||{})){
-    const m=+k;if(!(m>=1&&m<=12)||!Array.isArray(grid))continue;months.push(m);
-    recs.push(...parseGrid((r,c)=>Array.isArray(grid[r])?cellOf(grid[r][c]):null,grid.length,m));
-  }
-  return{recs:recs.map(r=>finalize(r,y)),months};
+let XP=null;
+function loadX(){
+  if(window.XLSX)return Promise.resolve(window.XLSX);
+  return XP||(XP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('x'));s.onerror=()=>{XP=null;rej(new Error('x'))};document.head.appendChild(s)}));
 }
-function jsonp(url,ms=25000){
-  return new Promise((res,rej)=>{
-    const cb='jdcb_'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),s=document.createElement('script');let done=false;
-    const fin=(err,data)=>{if(done)return;done=true;clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove();err?rej(err):res(data)};
-    const t=setTimeout(()=>fin({code:'timeout'}),ms);
-    window[cb]=data=>fin(null,data);
-    s.onerror=()=>fin({code:'load'});
-    s.onload=()=>setTimeout(()=>fin({code:'load'}),50);
-    s.src=url+'?callback='+cb+'&_='+Date.now();
-    document.head.appendChild(s);
-  });
-}
+
+/* ---------- comparing ---------- */
 const FLDS=['m','ord','hull','blk','ven','plan','conf','dk','reg','rate','res','st','carry'];
+const VIS=[['ven','협력사'],['plan','검사계획'],['conf','계측일'],['dk','DK'],['reg','등록'],['rate','불량률'],['res','판정'],['st','상태']];
 const same=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<1e-9:a===b;
-function countChanges(old,nu){
+const fv=(k,v,r)=>k==='rate'?(v==null?'–':pct(v)):k==='dk'||k==='reg'?(v?'✓':'–'):k==='plan'||k==='conf'?dshort(v,r.y,r.m):(v?esc(v):'–');
+function diff(old,nu){
   const key=d=>`${d.m}|${d.hull}|${d.blk}`,G=new Map(),grp=k=>{if(!G.has(k))G.set(k,{o:[],n:[]});return G.get(k)};
   old.forEach(r=>grp(key(r)).o.push(r));nu.forEach(r=>grp(key(r)).n.push(r));
-  let n=0;for(const g of G.values()){for(let i=0;i<Math.max(g.o.length,g.n.length);i++){const o=g.o[i],d=g.n[i];if(!o||!d||!FLDS.filter(f=>f!=='ord').every(f=>same(o[f],d[f])))n++}}
-  return n;
+  const add=[],chg=[],del=[];
+  for(const g of G.values()){
+    g.o.sort((a,b)=>a.ord-b.ord);g.n.sort((a,b)=>a.ord-b.ord);
+    for(let i=0;i<Math.max(g.o.length,g.n.length);i++){
+      const o=g.o[i],d=g.n[i];
+      if(o&&d){
+        const vis=VIS.filter(([f])=>!same(o[f],d[f])).map(([f,l])=>`${l} ${fv(f,o[f],o)}→${fv(f,d[f],d)}`);
+        if(isCarry(o)!==isCarry(d))vis.push(`이월 ${isCarry(o)?'O':'X'}→${isCarry(d)?'O':'X'}`);
+        if(vis.length)chg.push({r:d,vis});
+      }else if(d)add.push({r:d});else del.push({r:o});
+    }
+  }
+  const sk=x=>x.r.m*1000+x.r.ord;[add,chg,del].forEach(a=>a.sort((p,q)=>sk(p)-sk(q)));
+  return{add,chg,del,n:add.length+chg.length+del.length};
 }
+function planHTML(P){
+  const nm=r=>`<b>${esc(r.hull)} ${esc(r.blk)}</b> <span class="mut">${r.m}월</span>`;
+  const li=(a,fn)=>a.slice(0,6).map(x=>`<li>${fn(x)}</li>`).join('')+(a.length>6?`<li class="mut">외 ${a.length-6}건</li>`:'');
+  return `<div class="dsum"><span><b class="num">${P.add.length}</b>새 블록</span><span><b class="num">${P.chg.length}</b>바뀐 블록</span><span><b class="num">${P.del.length}</b>빠지는 블록</span></div>${P.add.length?`<h3 class="dh">새 블록</h3><ul class="dl">${li(P.add,x=>`${nm(x.r)} · ${esc(x.r.ven)||'–'}`)}</ul>`:''}${P.chg.length?`<h3 class="dh">바뀐 블록</h3><ul class="dl">${li(P.chg,x=>`${nm(x.r)} · ${x.vis.join(' · ')}`)}</ul>`:''}${P.del.length?`<h3 class="dh warn">빠지는 블록 (엑셀에 없어서 모두의 앱에서 빠져요)</h3><ul class="dl">${li(P.del,x=>`${nm(x.r)} · ${esc(x.r.ven)||'–'}`)}</ul>`:''}`;
+}
+
+/* ---------- team password lock ---------- */
+const b64e=u8=>{let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFrom(pass,salt,iter){
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function lock(obj,pass){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),iter=200000,key=await keyFrom(pass,salt,iter);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))));
+  return{alg:'AES-GCM',kdf:'PBKDF2-SHA256',iter,salt:b64e(salt),iv:b64e(iv),ct:b64e(ct)};
+}
+async function unlock(e,pass){
+  try{const key=await keyFrom(pass,b64d(e.salt),+e.iter||200000);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct))))}
+  catch(x){throw{code:'badpass'}}
+}
+
+/* ---------- loading shared data ---------- */
+async function getJSON(url){
+  const r=await fetch(url,{cache:'no-store'});
+  if(r.status===404)return null;
+  if(!r.ok)throw{code:'http',status:r.status};
+  return r.json();
+}
+function countChanges(old,nu){return diff(old,nu).n}
 function rebuild(){S.rows=Object.values(S.data).flatMap(d=>d.recs.map(r=>({...r,id:`${r.y}-${r.m}-${r.ord}`})))}
-function errText(e){
-  const c=e&&e.code;
-  return c==='bad_url'?'Apps Script 웹 앱 주소(…/exec로 끝나요)를 그대로 붙여 주세요.'
-  :c==='timeout'||c==='load'?'시트에 연결하지 못했어요. 인터넷 연결과, 배포할 때 액세스 권한을 ‘모든 사용자’로 했는지 확인해 주세요.'
-  :c==='no_tabs'?'시트에 ‘1월’~‘12월’ 탭이 없어요.'
-  :'시트 내용을 읽지 못했어요.';
-}
-async function fetchYear(y,quiet){
-  const src=S.src[y];if(!src)return false;
-  S.st[y]={state:'busy',at:(S.st[y]||{}).at};rStatus();
+const saveData=()=>LS.set('jd-shared',S.data);
+async function loadYear(y,meta,quiet){
+  S.st[y]={state:'busy'};rStatus();
   try{
-    const d=await jsonp(src.url);
-    if(!d||typeof d!=='object'||!d.months||typeof d.months!=='object')throw{code:'bad'};
-    const {recs,months}=recsFrom(d,y);if(!months.length)throw{code:'no_tabs'};
+    const f=await getJSON(`data/${y}.json?v=${meta.at}`);
+    if(!f)throw{code:'http'};
+    let body=f;
+    if(f.enc){if(!S.pass)throw{code:'nopass'};body=await unlock(f.enc,S.pass)}
+    const recs=(Array.isArray(body.recs)?body.recs:[]).map(nz).filter(r=>r.y===y);
     const old=S.data[y]?S.data[y].recs:null,changed=old?countChanges(old,recs):0;
-    S.data[y]={at:Date.now(),title:str(d.title).slice(0,120),url:typeof d.url==='string'&&/^https:\/\/docs\.google\.com\/spreadsheets\//.test(d.url)?d.url:'',recs};
-    LS.set('jd-data',S.data);
-    if(src.title!==S.data[y].title){src.title=S.data[y].title;LS.set('jd-src',S.src)}
-    S.st[y]={state:'ok',at:Date.now()};rebuild();
-    if(changed&&!quiet)toast(`${y}년 구글 시트에서 블록 ${changed}건이 바뀌었어요`);
-    return true;
-  }catch(e){S.st[y]={state:'err',at:(S.st[y]||{}).at,msg:errText(e)};return false}
-  finally{render()}
+    S.data[y]={at:+f.at||meta.at,source:str(body.source).slice(0,160),recs};saveData();rebuild();
+    S.st[y]={state:'ok'};
+    if(changed)toast(`${y}년 데이터가 업데이트됐어요 · 바뀐 블록 ${changed}건`);
+  }catch(e){
+    const c=e&&e.code;
+    S.st[y]=c==='nopass'||c==='badpass'?{state:'pass',msg:c==='badpass'?'팀 비밀번호가 맞지 않아요.':'팀 비밀번호가 필요해요.'}:{state:'err',msg:'새 데이터를 받지 못했어요. 인터넷 연결을 확인해 주세요.'};
+  }
 }
 async function fetchAll(quiet){
-  if(S.fetching)return;S.fetching=true;S.lastFetch=Date.now();F('rf').classList.add('spin');
-  try{for(const y of Object.keys(S.src).map(Number).sort((a,b)=>a-b))await fetchYear(y,quiet)}finally{S.fetching=false;F('rf').classList.remove('spin')}
+  if(S.fetching){if(quiet==='auto')return;while(S.fetching)await sleep(120)}
+  S.fetching=true;S.lastFetch=Date.now();F('rf').classList.add('spin');
+  try{
+    const idx=await getJSON(`data/index.json?t=${Date.now()}`);
+    S.offline=false;
+    if(!idx||!idx.years||typeof idx.years!=='object'){S.noData=true;S.index={years:{}}}
+    else{
+      S.noData=false;const years={};
+      for(const [k,v] of Object.entries(idx.years)){const y=+k;if(y>1900&&y<3000&&v&&+v.at)years[y]={at:+v.at,n:+v.n||0,enc:!!v.enc}}
+      S.index={years};LS.set('jd-index',S.index);
+      for(const y of Object.keys(years).map(Number).sort((a,b)=>a-b)){
+        const d=S.data[y];if(d&&d.at===years[y].at&&(S.st[y]||{}).state!=='pass'){S.st[y]={state:'ok'};continue}
+        await loadYear(y,years[y],quiet);
+      }
+      for(const y of Object.keys(S.data).map(Number))if(!years[y]){delete S.data[y];saveData();rebuild()}
+    }
+  }catch(e){S.offline=true}
+  finally{S.fetching=false;F('rf').classList.remove('spin');if(!S.init){S.init=true;pickYear()}render()}
+}
+
+/* ---------- admin: publish to GitHub ---------- */
+async function gh(path,opt={}){
+  const m=opt.method||'GET',url=`https://api.github.com/repos/${REPO.owner}/${REPO.repo}`+(path?'/'+path:'')+(m==='GET'?(path.includes('?')?'&':'?')+'t='+Date.now():'');
+  const r=await fetch(url,{method:m,headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+S.token,...(opt.body?{'Content-Type':'application/json'}:{})},body:opt.body});
+  if(r.status===404&&!opt.must)return null;
+  if(!r.ok)throw{code:'gh',status:r.status};
+  return r.status===204?{}:r.json();
+}
+async function ghRead(p){const f=await gh(`contents/${p}?ref=main`);if(!f)return{sha:null,json:null};let json=null;try{json=JSON.parse(new TextDecoder().decode(b64d(String(f.content||'').replace(/\s/g,''))))}catch(e){}return{sha:f.sha,json}}
+async function ghWrite(p,obj,msg,sha){return gh(`contents/${p}`,{method:'PUT',body:JSON.stringify({message:msg,branch:'main',content:b64e(new TextEncoder().encode(JSON.stringify(obj))),...(sha?{sha}:{})})})}
+const ghErr=e=>e&&e.code==='gh'?(e.status===401?'토큰이 맞지 않거나 기간이 끝났어요. 토큰을 다시 만들어 넣어 주세요.':e.status===403?'이 토큰에는 저장소에 쓸 권한이 없어요. Contents를 Read and write로 만든 토큰인지 확인해 주세요.':e.status===409||e.status===422?'다른 곳에서 먼저 바뀌었어요. 한 번 더 눌러 주세요.':`GitHub에서 거절했어요 (${e.status}).`):'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
+async function saveToken(){
+  const v=F('t-in').value.trim(),msg=F('t-msg');
+  if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){msg.textContent='github_pat_로 시작하는 토큰을 그대로 붙여 넣어 주세요.';return}
+  msg.textContent='토큰 확인 중…';const keepTok=S.token;S.token=v;
+  try{const r=await gh('',{must:true});if(!r||!r.permissions||!r.permissions.push)throw{code:'gh',status:403};LS.set('jd-gh',v);F('t-in').value='';msg.textContent='저장했어요. 이제 엑셀을 올릴 수 있어요.';rSet()}
+  catch(e){S.token=keepTok;msg.textContent=ghErr(e)}
+}
+function clearToken(){
+  if(!S.tokArm){S.tokArm=true;F('untok').textContent='한 번 더 누르면 지워요';clearTimeout(S.tokT);S.tokT=setTimeout(()=>{S.tokArm=false;F('untok').textContent='토큰 지우기'},4000);return}
+  S.tokArm=false;S.token='';LS.del('jd-gh');F('t-msg').textContent='토큰을 지웠어요.';rSet();
+}
+async function publish(){
+  const I=S.imp;if(!I||S.busy||!S.token)return;
+  if(!S.pass){F('x-prev').insertAdjacentHTML('beforeend','<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>');return}
+  S.busy=true;I.stage='prog';rImp();
+  try{
+    const y=I.y,at=Date.now(),recs=I.recs;
+    const file={v:1,year:y,at,enc:await lock({source:I.name,recs},S.pass)};
+    const cur=await ghRead(`data/${y}.json`);
+    await ghWrite(`data/${y}.json`,file,`${y}년 데이터 업데이트 (${I.name})`,cur.sha);
+    const ix=await ghRead('data/index.json'),idx=ix.json&&ix.json.years?ix.json:{v:1,years:{}};
+    idx.years[y]={at,n:recs.length,enc:true};
+    await ghWrite('data/index.json',idx,`${y}년 데이터 목록 갱신`,ix.sha);
+    S.data[y]={at,source:I.name,recs:recs.map(nz)};saveData();rebuild();
+    S.index=S.index||{years:{}};S.index.years[y]={at,n:recs.length,enc:true};LS.set('jd-index',S.index);S.noData=false;S.st[y]={state:'ok'};
+    I.stage='done';S.y=y;defMonth();
+  }catch(e){I.stage='pick';I.err=ghErr(e)}
+  S.busy=false;render();rImp();
 }
 
 /* ---------- render ---------- */
 const stChip=s=>s==='진행중'?'<i class="chip go">진행중</i>':s==='완료'?'<i class="chip done">완료</i>':s==='예정'?'<i class="chip plan">예정</i>':s?`<i class="chip plan">${esc(s)}</i>`:'';
 const resChip=s=>s==='불합격'?'<i class="chip bad">불합격</i>':s==='특채'?'<i class="chip sp">특채</i>':s==='합격'?'<i class="chip ok">합격</i>':s?`<i class="chip plan">${esc(s)}</i>`:'';
-function years(){const s=new Set(S.rows.map(r=>r.y).filter(y=>y>1900));Object.keys(S.src).forEach(y=>s.add(+y));s.add(TY);s.add(TY+1);s.add(S.y);return[...s].sort((a,b)=>a-b)}
+function years(){const s=new Set(S.rows.map(r=>r.y).filter(y=>y>1900));Object.keys((S.index&&S.index.years)||{}).forEach(y=>s.add(+y));s.add(TY);s.add(TY+1);s.add(S.y);return[...s].sort((a,b)=>a-b)}
 function hm(t){if(!t)return'';const d=new Date(t),n=new Date();return `${d.toDateString()===n.toDateString()?'':`${d.getMonth()+1}/${d.getDate()} `}${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`}
 function statusText(y){
   const st=S.st[y]||{},d=S.data[y];
-  if(st.state==='busy')return'구글 시트 읽는 중…';
-  if(st.state==='err')return st.msg+(d?` (보이는 건 ${hm(d.at)} 기준)`:'');
-  return d?`구글 시트 · ${hm(d.at)} 업데이트`:'곧 읽어 와요';
+  if(st.state==='busy')return'새 데이터 확인 중…';
+  if(st.state==='pass')return st.msg+' 설정에서 넣어 주세요.';
+  if(st.state==='err')return st.msg;
+  if(S.offline)return d?`인터넷이 안 돼서 저장된 내용을 보여 줘요 (${hm(d.at)} 기준)`:'인터넷 연결을 확인해 주세요.';
+  return d?`${hm(d.at)} 업데이트된 데이터`:'';
 }
 function rStatus(){
-  const b=F('sync'),src=S.src[S.y];
-  if(!src){b.hidden=true;return}
-  const st=(S.st[S.y]||{}).state;b.hidden=false;b.className='sync'+(st==='busy'?' busy':st==='err'?' err':'');
-  F('sync-t').textContent=statusText(S.y);
+  const b=F('sync'),t=statusText(S.y);
+  if(!t){b.hidden=true;return}
+  const st=(S.st[S.y]||{}).state;b.hidden=false;b.className='sync'+(st==='busy'?' busy':st==='err'||st==='pass'||S.offline?' err':'');
+  F('sync-t').textContent=t;
 }
 function rTop(){
   const ys=years(),key=ys.join(','),sel=F('yr');
@@ -527,23 +627,26 @@ function rTop(){
   sel.value=String(S.y);
   document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===S.tab)));
   TABS.forEach(t=>F('v-'+t).hidden=t!==S.tab);
-  F('rf').hidden=!Object.keys(S.src).length;
   rStatus();
 }
 function render(){rTop();({board:rBoard,month:rMonth,sched:rSched,set:rSet})[S.tab]()}
-const loading=()=>!S.data[S.y]&&S.src[S.y]&&(S.st[S.y]||{}).state!=='err';
+const loading=()=>!S.data[S.y]&&!S.init;
+const needPass=()=>!S.data[S.y]&&(S.st[S.y]||{}).state==='pass';
 
 function rBoard(){
   const k=S.metric,lab=k==='rate'?'평균 불량률':'불합격률',val=s=>k==='rate'?s.avg:s.fr;
   const Y=yearCalc(S.y),cur=Y.months[S.m-1],prev=S.m>1?Y.months[S.m-2]:null,a=cur.s['전체'],any=Y.months.some(x=>x.has);
   let figs,sub='';
-  if(loading()){figs='<div class="fig"><b class="num">…</b><span>구글 시트 읽는 중</span></div>'}
-  else if(!S.src[S.y]&&!any){
-    figs=`<div class="fig"><b class="num">–</b><span>${S.y}년 시트 연결 전</span></div>`;
-    sub='<p class="meta">설정에서 이 연도의 구글 시트를 연결하면 숫자가 나와요.</p><div class="acts"><button class="btn pri" data-act="goto" data-t="set">구글 시트 연결하기</button></div>';
+  if(loading()){figs='<div class="fig"><b class="num">…</b><span>데이터 받는 중</span></div>'}
+  else if(needPass()){
+    figs='<div class="fig"><b class="num">–</b><span>팀 비밀번호 필요</span></div>';
+    sub=`<p class="meta">${esc((S.st[S.y]||{}).msg||'')} 관리자에게 받은 비밀번호를 한 번만 넣으면 돼요.</p><div class="acts"><button class="btn pri" data-act="goto" data-t="set">비밀번호 넣기</button></div>`;
+  }else if(!any){
+    figs=`<div class="fig"><b class="num">–</b><span>${S.y}년 데이터 없음</span></div>`;
+    sub=`<p class="meta">${S.offline?'인터넷 연결을 확인해 주세요.':'아직 관리자가 올린 엑셀이 없어요. 관리자는 설정 → 관리자에서 올릴 수 있어요.'}</p>`;
   }else if(!cur.has){
     figs=`<div class="fig"><b class="num">–</b><span>${S.m}월 기록 없음</span></div>`;
-    sub=any?'<p class="meta">아래 막대를 눌러 다른 달을 볼 수 있어요.</p>':`<p class="meta">${S.y}년 시트에 아직 블록이 없어요.</p>`;
+    sub='<p class="meta">아래 막대를 눌러 다른 달을 볼 수 있어요.</p>';
   }else{
     figs=`<div class="fig"><b class="num">${pct(a.avg)}</b><span>평균 불량률</span></div><div class="fig f2"><b class="num">${pct(a.fr)}</b><span>불합격률</span></div>`;
     if(prev&&prev.has)sub+=`<p class="delta">${prev.m}월보다 불량률 ${pp(a.avg-prev.s['전체'].avg)} · 불합격률 ${pp(a.fr-prev.s['전체'].fr)}</p>`;
@@ -583,6 +686,7 @@ function chips(box,countFn){
   const key=S.tab+S.y+'-'+S.m;
   if(key!==S.chipKey){S.chipKey=key;const b=box.querySelector('.on');if(b)box.scrollLeft=b.offsetLeft-(box.clientWidth-b.offsetWidth)/2}
 }
+const emptyMsg=()=>needPass()?'팀 비밀번호를 설정에서 넣어 주세요.':S.data[S.y]?`${S.m}월 기록이 없어요.`:`${S.y}년 데이터가 아직 없어요.`;
 function rMonth(){
   chips(F('m-chips'),m=>monRows(S.y,m).length);
   const rows=monRows(S.y,S.m),s=summ(rows);
@@ -590,7 +694,6 @@ function rMonth(){
   F('m-cnt').textContent=rows.length?`블록 ${rows.length} · 이월 ${rows.filter(isCarry).length} · 소조 ${rows.filter(r=>r.ven==='소조').length} (계산 제외)`:'';
   F('m-sum').innerHTML=`<table><thead><tr><th>협력사</th><th>대상</th><th>평균 불량률</th><th>합격</th><th>불합격</th><th>특채</th><th>불합격률</th></tr></thead><tbody>${KEYS.map(v=>{const o=s[v];return `<tr${v==='전체'?' class="tot"':''}><td>${v}</td><td>${o.t}</td><td>${pct(o.avg)}</td><td>${o.p}</td><td>${o.f}</td><td>${o.s}</td><td>${pct(o.fr)}</td></tr>`}).join('')}</tbody></table>`;
   F('m-ven').innerHTML=['',...VEN5].map(v=>`<button class="${S.ven===v?'on':''}" data-ven="${v}" aria-pressed="${S.ven===v}">${v||'협력사 전체'}</button>`).join('');
-  const d=S.data[S.y],e=F('m-edit');e.hidden=!(d&&d.url);if(d&&d.url)e.href=d.url;
   rList();
 }
 function rowHTML(r,showM){
@@ -603,7 +706,7 @@ function rList(){
   if(S.ven)rows=rows.filter(r=>r.ven===S.ven);
   if(S.stf)rows=rows.filter(r=>r.st===S.stf);
   const hd='<div class="row hd" aria-hidden="true"><span class="c-id">호선 · 블록</span><span class="c-ven">협력사</span><span class="c-pl">검사계획/인양일</span><span class="c-cf">확정/계측일</span><span class="c-dk">DK</span><span class="c-rg">등록</span><span class="c-rt">불량률</span><span class="c-rs">판정</span><span class="c-st">상태</span><span class="c-ca">비고</span></div>';
-  F('m-list').innerHTML=loading()?'<p class="empty">불러오는 중…</p>':rows.length?hd+rows.map(r=>rowHTML(r,!!q)).join(''):`<p class="empty">${q?'찾는 블록이 없어요.':S.ven||S.stf?'조건에 맞는 블록이 없어요.':S.src[S.y]?`${S.m}월 기록이 없어요.`:`${S.y}년 시트를 설정에서 연결해 주세요.`}</p>`;
+  F('m-list').innerHTML=loading()?'<p class="empty">불러오는 중…</p>':rows.length?hd+rows.map(r=>rowHTML(r,!!q)).join(''):`<p class="empty">${q?'찾는 블록이 없어요.':S.ven||S.stf?'조건에 맞는 블록이 없어요.':emptyMsg()}</p>`;
 }
 function rSched(){
   const open=r=>r.st!=='완료'&&(r.hull||r.blk);
@@ -612,7 +715,7 @@ function rSched(){
   F('s-h').textContent=`${S.y}년 ${S.m}월 검사·계측 일정`;
   F('s-cnt').textContent=all.length?`남은 블록 ${rows.length} · 완료 ${all.length-rows.length}건은 숨김`:'';
   if(loading()){F('s-list').innerHTML='<p class="empty">불러오는 중…</p>';return}
-  if(!rows.length){F('s-list').innerHTML=`<p class="empty">${all.length?'이 달 블록은 모두 완료됐어요.':'이 달 기록이 없어요.'}</p>`;return}
+  if(!rows.length){F('s-list').innerHTML=`<p class="empty">${all.length?'이 달 블록은 모두 완료됐어요.':emptyMsg()}</p>`;return}
   const groups=[];
   for(const r of rows){const p=pd(r.plan,r.y,r.m),key=p?`${p.y}-${p.m}-${p.d||0}`:'x';let g=groups[groups.length-1];if(!g||g.key!==key){g={key,p,items:[]};groups.push(g)}g.items.push(r)}
   F('s-list').innerHTML=groups.map(g=>{
@@ -623,38 +726,27 @@ function rSched(){
     return `<div class="sg"><div class="sgh"><b>${lab}</b>${rel?`<span class="rel ${cls}">${rel}</span>`:''}</div>${g.items.map(r=>{const c=isCarry(r);return `<div class="si${r.st==='진행중'?' go':''}${c?' ca':''}"><span class="si-id">${esc(r.hull)} <span class="mut">${esc(r.blk)}</span></span><span class="si-m">${esc(r.ven)||'–'} · 계측 ${dshort(r.conf,r.y,r.m)}${r.rate!=null?' · '+pct(r.rate):''}</span><span class="si-c">${stChip(r.st)}${c?'<i class="chip carry">이월</i>':''}</span></div>`}).join('')}</div>`}).join('');
 }
 function rSet(){
-  const ys=Object.keys(S.src).map(Number).sort((a,b)=>a-b);
-  F('c-list').innerHTML=ys.length?ys.map(y=>{const d=S.data[y],st=S.st[y]||{};return `<div class="imp"><p><b>${y}년</b> · ${esc((d&&d.title)||S.src[y].title||'구글 시트')}</p><p class="${st.state==='err'?'err':'mut'}">${esc(statusText(y))}${d?` · 블록 ${d.recs.length}건`:''}</p><div class="acts"><button class="btn" data-act="fetchy" data-y="${y}"${st.state==='busy'?' disabled':''}>지금 새로고침</button>${d&&d.url?`<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">시트 열기</a>`:''}<button class="btn dng" data-act="unlink" data-y="${y}">${S.unArm===y?'한 번 더 누르면 끊어요':'연결 끊기'}</button></div></div>`}).join(''):'<p class="mut">아직 연결된 시트가 없어요. 아래 칸에 웹 앱 주소를 붙여 넣어 주세요.</p>';
-  const cy=F('c-year'),opts=years().map(y=>`<option value="${y}">${y}년${S.src[y]?' (연결됨)':''}</option>`).join('');
-  if(cy.dataset.k!==opts){const keepV=cy.value;cy.innerHTML=opts;cy.dataset.k=opts;cy.value=keepV&&[...cy.options].some(o=>o.value===keepV)?keepV:String(S.src[S.y]?(ys.includes(TY)?TY+1:TY):S.y)}
-  F('guide').open=!ys.length;
+  const ix=(S.index&&S.index.years)||{},ys=Object.keys(ix).map(Number).sort((a,b)=>a-b);
+  F('d-list').innerHTML=ys.length?ys.map(y=>{const st=S.st[y]||{},d=S.data[y];return `<div class="imp"><p><b>${y}년</b> · 블록 ${ix[y].n}건 · ${hm(ix[y].at)} 업데이트</p><p class="${st.state==='err'||st.state==='pass'?'err':'mut'}">${st.state==='pass'?esc(st.msg):st.state==='err'?esc(st.msg):st.state==='busy'?'받는 중…':d?`이 기기에 저장됨${d.source?' · '+esc(d.source):''}`:''}</p></div>`}).join(''):`<p class="mut">${S.offline?'인터넷 연결을 확인해 주세요.':'아직 올라온 데이터가 없어요.'}</p>`;
+  F('p-in').placeholder=S.pass?'저장돼 있어요 · 바꾸려면 새로 넣기':'팀 비밀번호';
+  F('a-tok-off').hidden=!!S.token;F('a-tok-on').hidden=!S.token;F('a-repo').textContent=`${REPO.owner}/${REPO.repo}`;F('a-up').hidden=!S.token;
   F('x-out').textContent=`${S.y}년 엑셀 받기`;F('x-out').disabled=!yrRows(S.y).length;
   const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   F('a-info').textContent=`버전 ${APP_VERSION}${sa?' · 홈 화면 앱으로 실행 중':''}`;
   F('inst').hidden=!S.bip||sa;
 }
+function rImp(){
+  const el=F('x-prev'),I=S.imp;
+  if(!I){el.innerHTML='';return}
+  if(I.stage==='read'){el.innerHTML='<p>파일 읽는 중…</p>';return}
+  if(I.stage==='bad'){el.innerHTML=`<p class="err">${esc(I.err)}</p>`;return}
+  if(I.stage==='prog'){el.innerHTML='<p>잠가서 올리는 중…</p><div class="prog"><i style="width:60%"></i></div>';return}
+  if(I.stage==='done'){el.innerHTML=`<div class="imp"><p class="ok">${I.y}년 데이터를 모두에게 반영했어요. 1~2분 뒤 다른 사람 앱에도 보여요.</p><div class="acts"><button class="btn pri" data-act="goto" data-t="board">현황판 보기</button></div></div>`;return}
+  const cur=S.data[I.y]?S.data[I.y].recs:[],P=diff(cur,I.recs);
+  el.innerHTML=`<div class="imp"><p><b>${esc(I.name)}</b> · 블록 ${I.recs.length}건</p><label>넣을 연도 <select id="x-year">${years().map(y=>`<option value="${y}"${y===I.y?' selected':''}>${y}년</option>`).join('')}</select></label>${S.data[I.y]||!(S.index&&S.index.years&&S.index.years[I.y])?'':'<p class="warn">이 연도의 지금 데이터를 아직 못 받아서 비교가 정확하지 않아요.</p>'}${!P.n?'<p class="ok">지금 데이터와 똑같아요. 바꿀 게 없어요.</p>':planHTML(P)}${I.err?`<p class="err">${esc(I.err)}</p>`:''}${S.pass?'':'<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>'}<div class="acts">${P.n?`<button class="btn pri" data-act="publish"${S.pass?'':' disabled'}>모두에게 반영</button>`:''}<button class="btn" data-act="impno">${P.n?'취소':'닫기'}</button></div></div>`;
+}
 
-/* ---------- connect / export ---------- */
-async function connect(){
-  const msg=F('c-msg'),y=+F('c-year').value;let url=F('c-url').value.trim();
-  const i=url.indexOf('/exec');if(i>0)url=url.slice(0,i+5);
-  if(!SCRIPT_RE.test(url)){msg.textContent=errText({code:'bad_url'});return}
-  F('c-go').disabled=true;msg.textContent='시트에 연결하는 중…';
-  const prev=S.src[y];S.src[y]={url,title:''};
-  const ok=await fetchYear(y,true);
-  F('c-go').disabled=false;
-  if(ok){LS.set('jd-src',S.src);F('c-url').value='';F('c-year').dataset.k='';F('c-year').value='';msg.textContent=`${y}년 연결됐어요. 블록 ${S.data[y].recs.length}건을 읽었어요.`;S.y=y;defMonth();render()}
-  else{msg.textContent=(S.st[y]||{}).msg||errText({});if(prev)S.src[y]=prev;else{delete S.src[y];delete S.st[y]}render()}
-}
-function unlink(y){
-  if(S.unArm!==y){S.unArm=y;rSet();clearTimeout(S.unT);S.unT=setTimeout(()=>{S.unArm=null;if(S.tab==='set')rSet()},4000);return}
-  S.unArm=null;delete S.src[y];delete S.data[y];delete S.st[y];LS.set('jd-src',S.src);LS.set('jd-data',S.data);rebuild();toast(`${y}년 연결을 끊었어요`);render();
-}
-let XP=null;
-function loadX(){
-  if(window.XLSX)return Promise.resolve(window.XLSX);
-  return XP||(XP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=()=>window.XLSX?res(window.XLSX):rej(new Error('x'));s.onerror=()=>{XP=null;rej(new Error('x'))};document.head.appendChild(s)}));
-}
+/* ---------- export ---------- */
 const serial=iso=>{const p=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||'');return p?(Date.UTC(+p[1],+p[2]-1,+p[3])-Date.UTC(1899,11,30))/864e5:null};
 function buildWb(X,y){
   const Y=yearCalc(y),wb=X.utils.book_new(),P='0.0%';
@@ -696,38 +788,30 @@ async function exportX(){
 
 /* ---------- small things ---------- */
 let tT;
-function toast(msg){const t=F('toast');F('t-msg').textContent=msg;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},4200)}
+function toast(msg){const t=F('toast');F('t-msg').textContent=msg;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},4500)}
 const keep=()=>LS.set('jd-prefs',{metric:S.metric,tab:S.tab});
-function setTab(t){if(!TABS.includes(t))return;S.tab=t;keep();try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
+function setTab(t){if(!TABS.includes(t))return;S.tab=t;keep();try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0);if(t==='set'&&needPass())setTimeout(()=>F('p-in').focus(),60)}
 function defMonth(){const ms=new Set(yrRows(S.y).map(r=>r.m));S.m=S.y===TY&&ms.has(TM)?TM:ms.size?Math.max(...ms):S.y===TY?TM:1}
-const GS_CODE=String.raw`// 정도지표 관리 앱 연결용: 이 시트의 1월~12월 탭을 앱으로 보내요.
-function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var tz = ss.getSpreadsheetTimeZone();
-  var out = { title: ss.getName(), url: ss.getUrl(), months: {} };
-  ss.getSheets().forEach(function (sh) {
-    var m = /^\s*(\d{1,2})\s*월\s*$/.exec(sh.getName());
-    if (!m) return;
-    var n = sh.getLastRow();
-    var vals = n > 0 ? sh.getRange(1, 1, n, 11).getValues() : [];
-    out.months[String(Number(m[1]))] = vals.map(function (r) {
-      return r.map(function (v) {
-        return v instanceof Date ? { d: Utilities.formatDate(v, tz, 'yyyy-MM-dd') } : v;
-      });
-    });
-  });
-  var json = JSON.stringify(out);
-  var cb = e && e.parameter ? e.parameter.callback : '';
-  if (cb && /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(cb)) {
-    return ContentService.createTextOutput(cb + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
+function pickYear(){const ys=new Set(S.rows.map(r=>r.y));Object.keys((S.index&&S.index.years)||{}).forEach(y=>ys.add(+y));if(!ys.has(S.y)&&ys.size)S.y=Math.max(...ys);defMonth()}
+async function savePass(){
+  const v=F('p-in').value,msg=F('p-msg');
+  if(v.length<4){msg.textContent='비밀번호는 4글자 이상으로 넣어 주세요.';return}
+  S.pass=v;LS.set('jd-pass',v);F('p-in').value='';msg.textContent='비밀번호 확인 중…';
+  for(const y of Object.keys(S.st))if(S.st[y].state==='pass')delete S.st[y];
+  S.lastFetch=0;await fetchAll(true);
+  const bad=Object.values(S.st).some(s=>s.state==='pass');
+  if(!bad&&S.rows.length){pickYear();render()}
+  if(S.pass===v)F('p-msg').textContent=bad?'비밀번호가 맞지 않아요. 관리자에게 다시 확인해 주세요.':'비밀번호를 저장했어요.';
 }
-`;
-F('gs-code').textContent=GS_CODE;
-async function copyCode(){
-  try{await navigator.clipboard.writeText(GS_CODE);toast('코드를 복사했어요')}
-  catch(e){const r=document.createRange();r.selectNodeContents(F('gs-code'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('코드를 선택했어요. 길게 눌러 복사해 주세요')}
+async function pickFile(f){
+  if(!f)return;
+  S.imp={stage:'read'};rImp();
+  try{
+    const X=await loadX(),raw=parseWb(X,await f.arrayBuffer()),ym=/20\d\d/.exec(f.name),y=ym?+ym[0]:S.y;
+    if(!raw.length){S.imp={stage:'bad',err:'이 파일에서 1월~12월 시트의 블록 행을 찾지 못했어요.'};return rImp()}
+    S.imp={stage:'pick',name:f.name.slice(0,120),raw,y,recs:raw.map(r=>finalize(r,y))};
+  }catch(e){S.imp={stage:'bad',err:'파일을 읽지 못했어요. 엑셀(.xlsx) 파일인지, 인터넷이 되는지 확인해 주세요.'}}
+  rImp();
 }
 
 /* ---------- events ---------- */
@@ -736,10 +820,11 @@ function act(a,el){
   if(a==='mnext'&&S.m<12){S.m++;return render()}
   if(a==='goto')return setTab(el.dataset.t);
   if(a==='refresh')return fetchAll(false);
-  if(a==='fetchy')return fetchYear(+el.dataset.y,false);
-  if(a==='connect')return connect();
-  if(a==='unlink')return unlink(+el.dataset.y);
-  if(a==='copycode')return copyCode();
+  if(a==='pass')return savePass();
+  if(a==='token')return saveToken();
+  if(a==='untoken')return clearToken();
+  if(a==='publish')return publish();
+  if(a==='impno'){S.imp=null;return rImp()}
   if(a==='xout')return exportX();
   if(a==='install'&&S.bip){S.bip.prompt();S.bip.userChoice.finally(()=>{S.bip=null;rSet()})}
 }
@@ -754,26 +839,30 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   if(e.target.id==='yr'){S.y=+e.target.value;defMonth();S.chipKey='';render()}
   else if(e.target.id==='fst'){S.stf=e.target.value;rList()}
+  else if(e.target.id==='x-year'&&S.imp&&S.imp.stage==='pick'){S.imp.y=+e.target.value;S.imp.recs=S.imp.raw.map(r=>finalize(r,S.imp.y));S.imp.err='';rImp()}
+  else if(e.target.id==='x-in'){const f=e.target.files&&e.target.files[0];e.target.value='';pickFile(f)}
 });
 F('q').addEventListener('input',e=>{S.q=e.target.value;rList()});
-F('c-url').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();connect()}});
+F('p-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();savePass()}});
+F('t-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveToken()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==S.tab){S.tab=h;render()}});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.bip=e;if(S.tab==='set')rSet()});
 window.addEventListener('appinstalled',()=>{S.bip=null;toast('홈 화면에 설치했어요');if(S.tab==='set')rSet()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch>6e4)fetchAll(true)});
-setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch>27e4)fetchAll(true)},6e4);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch>6e4)fetchAll('auto')});
+setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch>27e4)fetchAll('auto')},6e4);
 
 /* ---------- boot ---------- */
 (()=>{
   const p=LS.get('jd-prefs',{});if(p&&p.metric==='fail')S.metric='fail';if(p&&TABS.includes(p.tab))S.tab=p.tab;
   const h=location.hash.slice(1);if(TABS.includes(h))S.tab=h;
-  const src=LS.get('jd-src',{});for(const [y,v] of Object.entries(src||{})){if(+y>1900&&v&&SCRIPT_RE.test(str(v.url)))S.src[+y]={url:v.url,title:str(v.title)}}
-  const data=LS.get('jd-data',{});for(const [y,v] of Object.entries(data||{})){if(+y>1900&&S.src[+y]&&v&&Array.isArray(v.recs))S.data[+y]={at:+v.at||0,title:str(v.title),url:/^https:\/\/docs\.google\.com\/spreadsheets\//.test(str(v.url))?v.url:'',recs:v.recs.map(nz)}}
-  rebuild();
-  const ys=new Set(S.rows.map(r=>r.y));if(!ys.has(S.y)&&ys.size)S.y=Math.max(...ys);else if(!ys.size&&Object.keys(S.src).length&&!S.src[S.y])S.y=Math.max(...Object.keys(S.src).map(Number));
-  defMonth();render();
+  LS.del('jd-src');LS.del('jd-data');
+  S.pass=str(LS.get('jd-pass',''));S.token=str(LS.get('jd-gh',''));
+  const ix=LS.get('jd-index',null);if(ix&&ix.years&&typeof ix.years==='object')S.index=ix;
+  const data=LS.get('jd-shared',{});for(const [y,v] of Object.entries(data||{})){if(+y>1900&&v&&Array.isArray(v.recs))S.data[+y]={at:+v.at||0,source:str(v.source),recs:v.recs.map(nz)}}
+  rebuild();if(S.rows.length){S.init=true;pickYear()}
+  render();
   const pv=LS.get('jd-ver',null);if(pv&&pv!==APP_VERSION)setTimeout(()=>toast(`업데이트가 되었습니다 (버전 ${APP_VERSION})`),500);LS.set('jd-ver',APP_VERSION);
-  if(Object.keys(S.src).length)fetchAll(true);
+  fetchAll(true);
   if('serviceWorker' in navigator&&location.protocol!=='file:'){
     const had=!!navigator.serviceWorker.controller;let re=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!re){re=true;location.reload()}});
