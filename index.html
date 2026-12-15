@@ -297,6 +297,16 @@ button.vrow.all{padding-top:14px}
 .shpre{white-space:pre-wrap;word-break:keep-all;font:14px/1.6 var(--body);max-height:300px}
 .shf .btn{flex:1 1 auto}
 @media(max-width:520px){.shf .btn.pri{flex-basis:100%}}
+.c-eb{margin-left:auto}
+@media(min-width:880px){.c-eb{margin-left:0;justify-self:end}}
+.ebtn{min-height:40px;min-width:52px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-weight:800;font-size:14px}
+.ebtn:hover{background:var(--soft)}
+.chip.edt{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.admbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.admbar p{margin:0;flex:1 1 260px;font-size:14px;word-break:keep-all}
+.ed-h .hint{margin:2px 0 0}
+#ed .ed-f .lnk{min-height:46px}
+@media(min-width:880px){.list.adm .row{grid-template-columns:minmax(0,1.55fr) minmax(0,.7fr) minmax(0,1fr) minmax(0,1fr) 3.4em 3.4em minmax(0,.8fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,.65fr) 4.2em}.c-eb{grid-column:11}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -335,6 +345,7 @@ button.vrow.all{padding-top:14px}
         <div class="seg" role="group" aria-label="목록 보기"><button data-grp="0">순서대로</button><button data-grp="1">협력사별</button></div>
       </div>
       <div class="vchips" id="m-ven" aria-label="협력사로 거르기"></div>
+      <div class="admbar" id="m-adm" hidden><p><b>관리자 모드</b> · 블록의 <b>수정</b>을 누르면 엑셀 없이 바로 고쳐서 모두에게 반영해요. 고친 내용은 카톡 공유와 엑셀 받기에 그대로 들어가요.</p><button class="btn" data-act="xout">엑셀 받기</button></div>
       <div id="m-list" class="list"></div>
     </div></section>
   </div>
@@ -411,10 +422,27 @@ button.vrow.all{padding-top:14px}
     <div class="ed-f shf"><button class="btn pri" data-act="shtext">카톡 글로 보내기</button><button class="btn" data-act="shimg">그래프 사진으로</button><button class="btn" data-act="shxl">엑셀 파일로</button></div>
   </div>
 </div>
+<div id="ed" class="ed" role="dialog" aria-modal="true" aria-labelledby="ed-t" hidden>
+  <div class="ed-bg" data-act="edclose"></div>
+  <form class="ed-p" id="ed-f" novalidate>
+    <div class="ed-h"><div><h3 id="ed-t"></h3><p class="hint" id="ed-s"></p></div><button type="button" class="x" data-act="edclose" aria-label="닫기">✕</button></div>
+    <div class="ed-b">
+      <div class="g2"><label class="fl">검사계획/인양일<input type="date" id="e-plan"></label><label class="fl">확정/계측일<input type="date" id="e-conf"></label></div>
+      <p class="hint" id="e-dn" hidden></p>
+      <label class="fl">불량률 (%)<input id="e-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 6.5 · 비우면 측정 전"></label>
+      <fieldset><legend>판정</legend><div class="opts" id="e-res"></div></fieldset>
+      <fieldset><legend>상태</legend><div class="opts" id="e-st"></div></fieldset>
+      <div class="cks"><label class="ck"><input type="checkbox" id="e-dk">DK 계측</label><label class="ck"><input type="checkbox" id="e-reg">등록</label></div>
+      <p class="hint">저장하면 1~2분 뒤 모든 사람 앱에 보여요. 엑셀 파일 자체는 바뀌지 않아요. 나중에 엑셀을 다시 올려도 여기서 고친 값은 남고, 엑셀에서 같은 칸을 다른 값으로 고치면 엑셀 값이 우선이에요.</p>
+      <p class="ferr" id="e-err" role="alert"></p>
+    </div>
+    <div class="ed-f"><button type="submit" class="btn pri" id="e-save">저장 · 모두에게 반영</button><button type="button" class="btn" data-act="edclose">취소</button><span class="sp"></span><button type="button" class="lnk" data-act="edrevert" id="e-rev" hidden>엑셀 값으로 되돌리기</button></div>
+  </form>
+</div>
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.3.1';
+const APP_VERSION='1.4.0';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -576,7 +604,31 @@ async function getJSON(url){
 }
 function countChanges(old,nu){return diff(old,nu).n}
 function rebuild(){S.rows=Object.values(S.data).flatMap(d=>d.recs.map(r=>({...r,id:`${r.y}-${r.m}-${r.ord}`})))}
-const saveData=()=>LS.set('jd-shared',S.data);
+/* 앱에서 고친 값(ov): 엑셀에서 온 값(base) 위에 얹어서 보여 줘요.
+   ov = { "월|호선|블록#순번": { f: { 칸: {v: 고친 값, b: 고칠 때 엑셀 값} }, at } }
+   엑셀을 다시 올려도 그 칸의 엑셀 값이 b와 같으면 고친 값이 남고, 엑셀에서 그 칸을 다른 값으로 바꿨으면 엑셀 값이 우선이에요. */
+const EDF=['plan','conf','rate','res','st','dk','reg'],EDL={plan:'검사계획',conf:'계측일',rate:'불량률',res:'판정',st:'상태',dk:'DK',reg:'등록'};
+function keyMap(base){
+  const n=new Map(),m=new Map();
+  [...base].sort((a,b)=>a.m-b.m||a.ord-b.ord).forEach(r=>{const k0=`${r.m}|${r.hull}|${r.blk}`,i=n.get(k0)||0;n.set(k0,i+1);m.set(k0+'#'+i,r)});
+  return m;
+}
+function pruneOv(base,ov){
+  const M=keyMap(base),o={};
+  for(const [k,e] of Object.entries(ov||{})){
+    const r=M.get(k);if(!r||!e||!e.f)continue;const f={};
+    for(const [n,x] of Object.entries(e.f))if(EDF.includes(n)&&x&&same(r[n],x.b??null)&&!same(r[n],x.v??null))f[n]=x;
+    if(Object.keys(f).length)o[k]={at:+e.at||0,f};
+  }
+  return o;
+}
+function applyOv(base,ov){
+  const M=keyMap(base),K=new Map();for(const [k,r] of M)K.set(r,k);
+  const O=pruneOv(base,ov);
+  return base.map(r=>{const k=K.get(r),e=O[k],x={...r,k};if(e){x.ed=Object.keys(e.f);for(const n of x.ed)x[n]=e.f[n].v??(n==='dk'||n==='reg'?false:n==='rate'?null:'');x.edAt=e.at}return x});
+}
+function setYear(y,at,source,base,ov){const b=base.map(nz);S.data[y]={at,source,base:b,ov:pruneOv(b,ov),recs:applyOv(b,ov)};saveData();rebuild()}
+const saveData=()=>{const o={};for(const [y,d] of Object.entries(S.data))o[y]={at:d.at,source:d.source,recs:d.base||d.recs,ov:d.ov||{}};LS.set('jd-shared',o)};
 async function loadYear(y,meta,quiet){
   S.st[y]={state:'busy'};rStatus();
   try{
@@ -584,9 +636,10 @@ async function loadYear(y,meta,quiet){
     if(!f)throw{code:'http'};
     let body=f;
     if(f.enc){if(!S.pass)throw{code:'nopass'};body=await unlock(f.enc,S.pass)}
-    const recs=(Array.isArray(body.recs)?body.recs:[]).map(nz).filter(r=>r.y===y);
-    const old=S.data[y]?S.data[y].recs:null,changed=old?countChanges(old,recs):0;
-    S.data[y]={at:+f.at||meta.at,source:str(body.source).slice(0,160),recs};saveData();rebuild();
+    const base=(Array.isArray(body.recs)?body.recs:[]).map(nz).filter(r=>r.y===y);
+    const old=S.data[y]?S.data[y].recs:null;
+    setYear(y,+f.at||meta.at,str(body.source).slice(0,160),base,body.ov&&typeof body.ov==='object'?body.ov:{});
+    const changed=old?countChanges(old,S.data[y].recs):0;
     S.st[y]={state:'ok'};
     if(changed)toast(`${y}년 데이터가 업데이트됐어요 · 바뀐 블록 ${changed}건`);
   }catch(e){
@@ -606,7 +659,7 @@ async function fetchAll(quiet){
       for(const [k,v] of Object.entries(idx.years)){const y=+k;if(y>1900&&y<3000&&v&&+v.at)years[y]={at:+v.at,n:+v.n||0,enc:!!v.enc}}
       S.index={years};LS.set('jd-index',S.index);
       for(const y of Object.keys(years).map(Number).sort((a,b)=>a-b)){
-        const d=S.data[y];if(d&&d.at===years[y].at&&(S.st[y]||{}).state!=='pass'){S.st[y]={state:'ok'};continue}
+        const d=S.data[y];if(d&&d.at>=years[y].at&&(S.st[y]||{}).state!=='pass'){S.st[y]={state:'ok'};if(d.at>years[y].at)years[y]={...years[y],at:d.at};continue}
         await loadYear(y,years[y],quiet);
       }
       for(const y of Object.keys(S.data).map(Number))if(!years[y]){delete S.data[y];saveData();rebuild()}
@@ -637,16 +690,31 @@ function clearToken(){
   if(!S.tokArm){S.tokArm=true;F('untok').textContent='한 번 더 누르면 지워요';clearTimeout(S.tokT);S.tokT=setTimeout(()=>{S.tokArm=false;F('untok').textContent='토큰 지우기'},4000);return}
   S.tokArm=false;S.token='';LS.del('jd-gh');F('tok-msg').textContent='토큰을 지웠어요.';rSet();
 }
-async function publishData(y,recs,name){
-  const at=Date.now();
-  const file={v:1,year:y,at,enc:await lock({source:name,recs},S.pass)};
-  const cur=await ghRead(`data/${y}.json`);
-  await ghWrite(`data/${y}.json`,file,`${y}년 데이터 업데이트 (${name})`,cur.sha);
+async function readYear(y){
+  const cur=await ghRead(`data/${y}.json`);let body=null;
+  if(cur.json){try{body=cur.json.enc?await unlock(cur.json.enc,S.pass):cur.json}catch(e){if(e&&e.code==='badpass')throw e}}
+  return{sha:cur.sha,body};
+}
+async function writeYear(y,base,ov,name,sha,msg){
+  const at=Date.now(),b=base.map(nz),o=pruneOv(b,ov);
+  const file={v:1,year:y,at,enc:await lock({source:name,recs:b,ov:o},S.pass)};
+  await ghWrite(`data/${y}.json`,file,msg,sha);
   const ix=await ghRead('data/index.json'),idx=ix.json&&ix.json.years?ix.json:{v:1,years:{}};
-  idx.years[y]={at,n:recs.length,enc:true};
+  idx.years[y]={at,n:b.length,enc:true};
   await ghWrite('data/index.json',idx,`${y}년 데이터 목록 갱신`,ix.sha);
-  S.data[y]={at,source:name,recs:recs.map(nz)};saveData();rebuild();
-  S.index=S.index||{years:{}};S.index.years[y]={at,n:recs.length,enc:true};LS.set('jd-index',S.index);S.noData=false;S.st[y]={state:'ok'};
+  setYear(y,at,name,b,o);
+  S.index=S.index||{years:{}};S.index.years[y]={at,n:b.length,enc:true};LS.set('jd-index',S.index);S.noData=false;S.st[y]={state:'ok'};
+}
+// 엑셀로 올릴 때: 앱에서 고친 값은 남겨요 (엑셀에서 그 칸을 바꿨으면 엑셀 값)
+async function publishData(y,recs,name){
+  const R0=await readYear(y),ov=R0.body&&R0.body.ov?R0.body.ov:((S.data[y]&&S.data[y].ov)||{});
+  await writeYear(y,recs,ov,name,R0.sha,`${y}년 데이터 업데이트 (${name})`);
+}
+// 엑셀로 올리기 전 미리 보기용: 남는 앱 수정·엑셀 값으로 바뀌는 앱 수정
+function withEdits(y,recs){
+  const ov=(S.data[y]&&S.data[y].ov)||{},b=recs.map(nz),kept=pruneOv(b,ov);
+  const cnt=o=>Object.values(o).reduce((a,e)=>a+Object.keys(e.f).length,0);
+  return{recs:applyOv(b,ov),kept:Object.keys(kept).length,dropped:Math.max(0,cnt(ov)-cnt(kept))};
 }
 async function publish(){
   const I=S.imp;if(!I||S.busy||!S.token)return;
@@ -696,7 +764,7 @@ async function autoCheck(force){
     if(!raw.length)throw{code:'empty'};
     const y=A.year,recs=raw.map(r=>finalize(r,y));
     S.busy=false;await fetchAll(true);S.busy=true;
-    const cur=S.data[y]?S.data[y].recs:[],P=diff(cur,recs);
+    const cur=S.data[y]?S.data[y].recs:[],P=diff(cur,withEdits(y,recs).recs);
     if(!P.n){A.lastMod=f.lastModified;A.state='ok';A.msg='';A.plan=null;return}
     if(P.del.length>5&&P.del.length>cur.length*0.2&&!A.allowOnce){
       A.state='hold';A.plan=P;A.pending={recs,lastMod:f.lastModified};
@@ -837,7 +905,7 @@ const venChips=()=>['',...VEN5].map(v=>`<button class="${S.ven===v?'on':''}" dat
 function rMonth(){
   const B=blank();
   ['m-chips','m-sum','m-ven'].forEach(id=>F(id).hidden=!!B);F('m-h').closest('.sech').hidden=!!B;document.querySelector('#v-month .tools').hidden=!!B;
-  if(B){F('m-list').innerHTML=blankHTML(B);F('m-list').classList.remove('list');return}
+  if(B){F('m-list').innerHTML=blankHTML(B);F('m-list').classList.remove('list');F('m-adm').hidden=true;return}
   F('m-list').classList.add('list');
   chips(F('m-chips'),m=>monRows(S.y,m).length);
   const rows=monRows(S.y,S.m),s=summ(rows);
@@ -848,11 +916,12 @@ function rMonth(){
   document.querySelectorAll('[data-grp]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.grp==='1')===S.grp)));
   rList();
 }
+const isAdmin=()=>!!(S.token&&S.pass);
 const ynChip=(l,y)=>`<i class="chip ${y?'ok':'plan'}" title="${l} ${y?'완료':'안 됨'}"><span class="lb">${l} </span>${y?'✓':'✕'}</i>`;
 function rowHTML(r,showM){
   // DK·등록은 측정했거나 완료된 블록에만 의미가 있어서, 아직 안 한 블록에는 ✕를 늘어놓지 않아요
   const c=isCarry(r),yn=r.dk||r.reg||r.rate!=null||r.st==='완료';
-  return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span>${yn?`<span class="c-dk">${ynChip('DK',r.dk)}</span><span class="c-rg">${ynChip('등록',r.reg)}</span>`:''}<span class="c-ca">${c?'<i class="chip carry">이월</i>':''}</span></div>`;
+  return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span>${yn?`<span class="c-dk">${ynChip('DK',r.dk)}</span><span class="c-rg">${ynChip('등록',r.reg)}</span>`:''}<span class="c-ca">${c?'<i class="chip carry">이월</i>':''}${r.ed&&r.ed.length?`<i class="chip edt" title="앱에서 고친 칸: ${r.ed.map(f=>EDL[f]).join(', ')}">앱 수정</i>`:''}</span>${isAdmin()&&r.k?`<span class="c-eb"><button class="ebtn" data-act="edit" data-y="${r.y}" data-k="${esc(r.k)}" aria-label="${esc(r.hull)} ${esc(r.blk)} 수정">수정</button></span>`:''}</div>`;
 }
 function rList(){
   const q=S.q.trim();
@@ -861,7 +930,8 @@ function rList(){
   if(S.stf)rows=rows.filter(r=>r.st===S.stf);
   const mr=monRows(S.y,S.m);
   F('m-cnt').textContent=q?`‘${q}’ 올해 전체에서 ${rows.length}블록`:mr.length?`블록 ${mr.length} · 이월 ${mr.filter(isCarry).length} · 소조 ${mr.filter(r=>r.ven==='소조').length} (계산 제외)`:'';
-  const hd='<div class="row hd" aria-hidden="true"><span class="c-id">호선 · 블록</span><span class="c-ven">협력사</span><span class="c-pl">검사계획/인양일</span><span class="c-cf">확정/계측일</span><span class="c-dk">DK</span><span class="c-rg">등록</span><span class="c-rt">불량률</span><span class="c-rs">판정</span><span class="c-st">상태</span><span class="c-ca">비고</span></div>';
+  F('m-list').classList.toggle('adm',isAdmin());F('m-adm').hidden=!isAdmin();
+  const hd=`<div class="row hd" aria-hidden="true"><span class="c-id">호선 · 블록</span><span class="c-ven">협력사</span><span class="c-pl">검사계획/인양일</span><span class="c-cf">확정/계측일</span><span class="c-dk">DK</span><span class="c-rg">등록</span><span class="c-rt">불량률</span><span class="c-rs">판정</span><span class="c-st">상태</span><span class="c-ca">비고</span>${isAdmin()?'<span class="c-eb"></span>':''}</div>`;
   let body='';
   if(S.grp&&rows.length){
     const ms=q?null:summ(monRows(S.y,S.m));
@@ -908,8 +978,8 @@ function rImp(){
   if(I.stage==='bad'){el.innerHTML=`<p class="err">${esc(I.err)}</p>`;return}
   if(I.stage==='prog'){el.innerHTML='<p>잠가서 올리는 중…</p><div class="prog"><i style="width:60%"></i></div>';return}
   if(I.stage==='done'){el.innerHTML=`<div class="imp"><p class="ok">${I.y}년 데이터를 모두에게 반영했어요. 1~2분 뒤 다른 사람 앱에도 보여요.</p><div class="acts"><button class="btn pri" data-act="goto" data-t="board">현황판 보기</button></div></div>`;return}
-  const cur=S.data[I.y]?S.data[I.y].recs:[],P=diff(cur,I.recs);
-  el.innerHTML=`<div class="imp"><p><b>${esc(I.name)}</b> · 블록 ${I.recs.length}건</p><label>넣을 연도 <select id="x-year">${years().map(y=>`<option value="${y}"${y===I.y?' selected':''}>${y}년</option>`).join('')}</select></label>${S.data[I.y]||!(S.index&&S.index.years&&S.index.years[I.y])?'':'<p class="warn">이 연도의 지금 데이터를 아직 못 받아서 비교가 정확하지 않아요.</p>'}${!P.n?'<p class="ok">지금 데이터와 똑같아요. 바꿀 게 없어요.</p>':planHTML(P)}${I.err?`<p class="err">${esc(I.err)}</p>`:''}${S.pass?'':'<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>'}<div class="acts">${P.n?`<button class="btn pri" data-act="publish"${S.pass?'':' disabled'}>모두에게 반영</button>`:''}<button class="btn" data-act="impno">${P.n?'취소':'닫기'}</button></div></div>`;
+  const cur=S.data[I.y]?S.data[I.y].recs:[],W=withEdits(I.y,I.recs),P=diff(cur,W.recs),edn=W.kept||W.dropped?`<p class="mut">앱에서 고친 블록 ${W.kept}개는 그대로 남아요.${W.dropped?` 엑셀에서 새로 바뀐 칸 ${W.dropped}개는 엑셀 값으로 바뀌어요.`:''}</p>`:'';
+  el.innerHTML=`<div class="imp"><p><b>${esc(I.name)}</b> · 블록 ${I.recs.length}건</p><label>넣을 연도 <select id="x-year">${years().map(y=>`<option value="${y}"${y===I.y?' selected':''}>${y}년</option>`).join('')}</select></label>${S.data[I.y]||!(S.index&&S.index.years&&S.index.years[I.y])?'':'<p class="warn">이 연도의 지금 데이터를 아직 못 받아서 비교가 정확하지 않아요.</p>'}${edn}${!P.n?'<p class="ok">지금 데이터와 똑같아요. 바꿀 게 없어요.</p>':planHTML(P)}${I.err?`<p class="err">${esc(I.err)}</p>`:''}${S.pass?'':'<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>'}<div class="acts">${P.n?`<button class="btn pri" data-act="publish"${S.pass?'':' disabled'}>모두에게 반영</button>`:''}<button class="btn" data-act="impno">${P.n?'취소':'닫기'}</button></div></div>`;
 }
 
 /* ---------- export ---------- */
@@ -919,7 +989,8 @@ function monthSheet(X,title,rows,sm,keys,m){
   const H=['호선','블록','협력사','검사계획(대조)/인양일(탑재)','검사확정(대조)/계측일(탑재)','DK계측여부','등록여부','불량률','합부판정','상태','비고'];
   const dv=s=>{const n=serial(s);return n==null?(s||null):n};
   const B=[[title],[],H];
-  rows.forEach(r=>B.push([r.hull||null,r.blk||null,r.ven||null,dv(r.plan),dv(r.conf),r.dk?'✓':null,r.reg?'✓':null,r.rate,r.res||null,r.st||null,isCarry(r)?'이월':null]));
+  const anyEd=rows.some(r=>r.ed&&r.ed.length);if(anyEd)B[2]=[...H,'앱에서 수정'];
+  rows.forEach(r=>{const a=[r.hull||null,r.blk||null,r.ven||null,dv(r.plan),dv(r.conf),r.dk?'✓':null,r.reg?'✓':null,r.rate,r.res||null,r.st||null,isCarry(r)?'이월':null];if(anyEd)a.push(r.ed&&r.ed.length?r.ed.map(f=>EDL[f]).join('·'):null);B.push(a)});
   const n=B.length;
   if(keys.length){
     B.push([],[`${m}월 협력사별 평균 불량률 및 불합격률 요약 (소조 및 비고 "이월" 블록 제외)`],['협력사','대상 블록 수(이월제외)','평균 불량률','합격 건수','불합격 건수','특채 건수','불합격률']);
@@ -928,7 +999,7 @@ function monthSheet(X,title,rows,sm,keys,m){
   const ws=X.utils.aoa_to_sheet(B);
   for(let r=3;r<n;r++){fz(ws,r,3,'yyyy-mm-dd');fz(ws,r,4,'yyyy-mm-dd');fz(ws,r,7,P)}
   for(let r=n+3;r<B.length;r++){fz(ws,r,2,P);fz(ws,r,6,P)}
-  ws['!cols']=[{wch:10},{wch:9},{wch:7},{wch:13},{wch:13},{wch:9},{wch:8},{wch:8},{wch:9},{wch:8},{wch:6}];
+  ws['!cols']=[{wch:10},{wch:9},{wch:7},{wch:13},{wch:13},{wch:9},{wch:8},{wch:8},{wch:9},{wch:8},{wch:6},{wch:14}];
   return ws;
 }
 function buildWb(X,y){
@@ -951,7 +1022,7 @@ async function exportX(){
   try{
     const X=await loadX(),out=buildWb(X,S.y),url=URL.createObjectURL(new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
     const a=document.createElement('a');a.href=url;a.download=`jeongdo_${S.y}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    msg.textContent=`jeongdo_${S.y}.xlsx 파일을 저장했어요. 다운로드 폴더를 확인해 주세요.`;
+    msg.textContent=`jeongdo_${S.y}.xlsx 파일을 저장했어요. 다운로드 폴더를 확인해 주세요.`;toast(`jeongdo_${S.y}.xlsx 파일을 저장했어요`);
   }catch(e){msg.textContent='엑셀 파일을 만들지 못했어요. 인터넷 연결을 확인해 주세요.'}
   F('x-out').disabled=false;
 }
@@ -1123,6 +1194,68 @@ async function shCanvas(d){
 }
 async function shImage(d){const c=await shCanvas(d);return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('img')),'image/png'))}
 
+/* ---------- 관리자: 앱에서 바로 고치기 ---------- */
+const ISO=/^\d{4}-\d{2}-\d{2}$/;
+const rateStr=v=>v==null?'':String(+(v*100).toFixed(2));
+function openEdit(el){
+  if(!isAdmin())return;
+  const y=+el.dataset.y,k=el.dataset.k,d=S.data[y],r=d&&d.recs.find(x=>x.k===k);if(!r)return;
+  S.ed={y,k,m:r.m,r,from:el};
+  F('ed-t').textContent=`${r.hull} ${r.blk}`;F('ed-s').textContent=`${y}년 ${r.m}월 · ${r.ven||'협력사 미정'}${r.ed&&r.ed.length?` · 앱에서 고친 칸: ${r.ed.map(f=>EDL[f]).join(', ')}`:''}`;
+  F('e-plan').value=ISO.test(r.plan)?r.plan:'';F('e-conf').value=ISO.test(r.conf)?r.conf:'';
+  const odd=[['검사계획',r.plan],['계측일',r.conf]].filter(([,v])=>v&&!ISO.test(v));
+  F('e-dn').hidden=!odd.length;F('e-dn').textContent=odd.map(([l,v])=>`${l}이 엑셀에 ‘${v}’로 적혀 있어요. 날짜를 고르면 그 날짜로 바뀌어요.`).join(' ');
+  F('e-rate').value=rateStr(r.rate);
+  const radios=(id,name,list,cur)=>{const L=[...list];if(cur&&!L.some(([v])=>v===cur))L.push([cur,cur]);F(id).innerHTML=L.map(([v,l])=>`<label class="opt"><input type="radio" name="${name}" value="${esc(v)}"${v===cur?' checked':''}><span>${esc(l)}</span></label>`).join('')};
+  radios('e-res','e-res',[['','판정 전'],['합격','합격'],['불합격','불합격'],['특채','특채']],r.res);
+  radios('e-st','e-st',[['예정','예정'],['진행중','진행중'],['완료','완료']],r.st);
+  if(!r.st)F('e-st').insertAdjacentHTML('afterbegin','<label class="opt"><input type="radio" name="e-st" value="" checked><span>없음</span></label>');
+  F('e-dk').checked=r.dk;F('e-reg').checked=r.reg;F('e-err').textContent='';F('e-rev').hidden=!(r.ed&&r.ed.length);
+  F('e-save').disabled=false;F('e-save').textContent='저장 · 모두에게 반영';
+  F('ed').hidden=false;document.body.classList.add('lock');setTimeout(()=>F('e-rate').focus(),40);
+}
+function closeEdit(){if(F('ed').hidden)return;F('ed').hidden=true;document.body.classList.remove('lock');const f=S.ed&&S.ed.from;S.ed=null;if(f&&document.contains(f))f.focus()}
+function readEdit(){
+  const E=S.ed,r=E.r,v={},err=[];
+  const dv=(id,old)=>{const x=F(id).value;return x?x:(old&&!ISO.test(old)?old:'')};
+  v.plan=dv('e-plan',r.plan);v.conf=dv('e-conf',r.conf);
+  const t=F('e-rate').value.trim().replace(/[%\s]/g,'').replace(',','.');
+  if(t===rateStr(r.rate))v.rate=r.rate;else if(t==='')v.rate=null;
+  else{const n=Number(t);if(!isFinite(n)||n<0||n>100)err.push('불량률은 0~100 사이 숫자로 넣어 주세요.');else v.rate=Math.round(n*1e4)/1e6}
+  const ck=n=>{const i=F('ed').querySelector(`[name=${n}]:checked`);return i?i.value:''};
+  v.res=ck('e-res');v.st=ck('e-st');v.dk=F('e-dk').checked;v.reg=F('e-reg').checked;
+  return{v,err};
+}
+async function saveEdit(revert){
+  const E=S.ed;if(!E||S.ebusy)return;
+  const {v,err}=revert?{v:null,err:[]}:readEdit();
+  if(err.length){F('e-err').textContent=err.join(' ');return}
+  if(!revert&&EDF.every(f=>same(v[f],E.r[f]))){closeEdit();return}
+  if(S.busy){F('e-err').textContent='엑셀을 반영하는 중이에요. 잠시 뒤 다시 눌러 주세요.';return}
+  S.ebusy=S.busy=true;const btn=F('e-save');btn.disabled=true;btn.textContent='저장하는 중…';F('e-err').textContent='';
+  try{
+    for(let t=0;;t++){
+      try{
+        const R0=await readYear(E.y);if(!R0.body)throw{code:'gone'};
+        const base=(R0.body.recs||[]).map(nz).filter(r=>r.y===E.y),ov={...(R0.body.ov||{})},r=keyMap(base).get(E.k);
+        if(!r)throw{code:'gone'};
+        if(revert)delete ov[E.k];
+        else{
+          const e={at:Date.now(),f:{...((ov[E.k]&&ov[E.k].f)||{})}};
+          for(const f of EDF){if(same(v[f],E.r[f]))continue;if(same(v[f],r[f]))delete e.f[f];else e.f[f]={v:v[f],b:r[f]}}
+          if(Object.keys(e.f).length)ov[E.k]=e;else delete ov[E.k];
+        }
+        await writeYear(E.y,base,ov,str(R0.body.source),R0.sha,`${E.y}년 데이터 앱에서 수정`);
+        break;
+      }catch(e){if(t<1&&e&&e.code==='gh'&&(e.status===409||e.status===422))continue;throw e}
+    }
+    S.ebusy=S.busy=false;closeEdit();render();toast(revert?'엑셀 값으로 되돌렸어요 · 1~2분 뒤 모두에게 보여요':'저장했어요 · 1~2분 뒤 모두에게 보여요');
+  }catch(e){
+    S.ebusy=S.busy=false;btn.disabled=false;btn.textContent='저장 · 모두에게 반영';
+    F('e-err').textContent=e&&e.code==='gone'?'이 블록이 지금 데이터에 없어요. 새로고침한 뒤 다시 해 주세요.':e&&e.code==='badpass'?'이 기기의 팀 비밀번호가 데이터와 달라요. 설정에서 확인해 주세요.':ghErr(e);
+  }
+}
+
 /* ---------- small things ---------- */
 let tT;
 function toast(msg){const t=F('toast');F('t-msg').textContent=msg;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},4500)}
@@ -1160,6 +1293,9 @@ function act(a,el){
   if(a==='vengo'){S.ven=el.dataset.v==='전체'?'':el.dataset.v;S.q='';F('q').value='';S.stf='';F('fst').value='';return setTab('month')}
   if(a==='share')return openShare(el);
   if(a==='shclose')return closeShare();
+  if(a==='edit')return openEdit(el);
+  if(a==='edclose')return closeEdit();
+  if(a==='edrevert')return saveEdit(true);
   if(a==='shtext')return shSend('text');
   if(a==='shimg')return shSend('img');
   if(a==='shxl')return shSend('xl');
@@ -1199,7 +1335,8 @@ document.addEventListener('change',e=>{
 F('q').addEventListener('input',e=>{S.q=e.target.value;rList()});
 F('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='sh-q')SH.q=t.value;else if(t.id==='sh-m')SH.m=+t.value;else if(t.name==='sh-v')SH.v=t.value;else if(t.id==='sh-g')SH.g=t.checked;else if(t.id==='sh-s')SH.s=t.checked;else return;rShare()});
 F('sh-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!F('sh').hidden)closeShare()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!F('ed').hidden)closeEdit();else if(!F('sh').hidden)closeShare()}});
+F('ed-f').addEventListener('submit',e=>{e.preventDefault();saveEdit(false)});
 F('p-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();savePass()}});
 F('t-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveToken()}});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS.includes(h)&&h!==S.tab){S.tab=h;render()}});
@@ -1217,7 +1354,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   LS.del('jd-src');LS.del('jd-data');
   S.pass=str(LS.get('jd-pass',''));S.token=str(LS.get('jd-gh',''));
   const ix=LS.get('jd-index',null);if(ix&&ix.years&&typeof ix.years==='object')S.index=ix;
-  const data=LS.get('jd-shared',{});for(const [y,v] of Object.entries(data||{})){if(+y>1900&&v&&Array.isArray(v.recs))S.data[+y]={at:+v.at||0,source:str(v.source),recs:v.recs.map(nz)}}
+  const data=LS.get('jd-shared',{});for(const [y,v] of Object.entries(data||{})){if(+y>1900&&v&&Array.isArray(v.recs)){const b=v.recs.map(nz),o=v.ov&&typeof v.ov==='object'?v.ov:{};S.data[+y]={at:+v.at||0,source:str(v.source),base:b,ov:pruneOv(b,o),recs:applyOv(b,o)}}}
   rebuild();if(S.rows.length){S.init=true;pickYear()}
   render();
   const pv=LS.get('jd-ver',null);if(pv&&pv!==APP_VERSION)setTimeout(()=>toast(`업데이트가 되었습니다 (버전 ${APP_VERSION})`),500);LS.set('jd-ver',APP_VERSION);
