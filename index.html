@@ -72,6 +72,12 @@ h2{font-size:clamp(20px,2.4vw,26px)}
 .fig.f2 b{font-size:clamp(46px,8vw,84px)}
 .fig span{display:block;margin-top:8px;font-weight:700}
 .delta{margin:16px 0 0;font-weight:700}
+.up{color:var(--bad-ink);font-weight:800}
+.dn{color:var(--go-ink);font-weight:800}
+.ptag{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:16px 0 0;font-weight:700}
+.lead{margin:14px 0 0;font:800 clamp(24px,4.4vw,34px)/1.25 "Noto Sans KR",var(--body);word-break:keep-all}
+.blank{padding:8px 0 12px}
+.blank .meta{max-width:52ch;word-break:keep-all}
 .meta{margin:4px 0 0;color:var(--mut)}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .caprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:26px}
@@ -80,6 +86,7 @@ h2{font-size:clamp(20px,2.4vw,26px)}
 .seg button{min-height:40px;padding:0 14px;border:0;background:var(--bg);font-weight:700}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chart{display:flex;height:clamp(210px,30vw,330px);margin-top:12px;margin-right:calc(-1*var(--gr))}
+@media(min-width:720px){.chart{margin-right:0}}
 .col{flex:1 1 0;display:grid;grid-template-rows:minmax(0,1fr) 34px;padding:0;border:0;background:none;position:relative}
 .bw{position:relative;border-bottom:2px solid var(--ink)}
 .col i{position:absolute;left:1px;right:1px;bottom:0;height:var(--h);background:var(--acc);border-radius:4px 4px 0 0}
@@ -122,9 +129,11 @@ h2{font-size:clamp(20px,2.4vw,26px)}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
-thead th{font-size:13px;color:var(--mut);font-weight:700;border-bottom:2px solid var(--ink);white-space:normal;vertical-align:bottom}
+thead th{font-size:13px;color:var(--mut);font-weight:700;border-bottom:2px solid var(--ink);white-space:normal;word-break:keep-all;vertical-align:bottom;line-height:1.25}
 tr.cur td{background:var(--soft);font-weight:700}
 tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+td.na{color:var(--mut);font-weight:600}
+.vt .na{font:700 15px/1 var(--body);color:var(--mut)}
 .foot{margin:0;font-size:14px;color:var(--mut);max-width:70ch}
 @media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}}
 /* month & schedule */
@@ -154,8 +163,7 @@ select{min-height:46px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
 .c-st{margin-left:auto}
 .lb{font-size:13px;color:var(--mut);margin-right:4px}
 .c-ven{font-weight:700}
-.c-dk,.c-rg{font-size:14px;color:var(--mut)}
-.c-dk.y,.c-rg.y{color:var(--ink);font-weight:700}
+.chip .lb{margin:0;font-size:inherit;color:inherit}
 .c-rt{font:800 19px/1 var(--disp);min-width:3.2em}
 .row.hd{display:none}
 .empty{padding:28px 4px;color:var(--mut);margin:0}
@@ -263,7 +271,11 @@ legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.rf.spin{animation:none;opacity:.5}}
 .guide{margin-top:18px;border:1.5px solid var(--line);border-radius:14px;padding:4px 16px 16px}
-.guide summary{min-height:46px;display:flex;align-items:center;font-weight:800;cursor:pointer}
+.guide summary{min-height:46px;display:flex;align-items:center;gap:12px;font-weight:800;cursor:pointer;list-style:none}
+.guide summary::-webkit-details-marker{display:none}
+.guide summary::after{content:"";flex:none;margin-left:auto;margin-right:4px;width:9px;height:9px;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:translateY(-3px) rotate(45deg)}
+.guide[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.guide:not([open]){padding-bottom:4px}
 .codebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
 .code{margin:8px 0 0;padding:12px;border-radius:10px;background:var(--soft);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:auto;white-space:pre;max-height:340px}
 .gform select{flex:0 0 auto}
@@ -294,7 +306,7 @@ body{margin:0}
     <section class="band sec"><div class="in"><h2 id="b-vh"></h2><div id="b-ven" class="vrows"></div></div></section>
     <section class="band sec"><div class="in"><h2 id="b-sh"></h2><div id="b-sm" class="sm"></div></div></section>
     <section class="band sec"><div class="in"><h2 id="b-th"></h2><div class="tw" id="b-tb"></div>
-      <p class="foot">소조 블록과 비고가 ‘이월’인 블록은 계산에서 빠져요. 대상 블록 수에는 아직 판정 전인 블록도 들어가요(원래 엑셀과 같은 방식). 연간 불량률은 월별 평균 불량률의 평균, 연간 불합격률은 불합격 건수 합 ÷ 대상 블록 수 합이에요.</p></div></section>
+      <p class="foot">소조 블록과 비고가 ‘이월’인 블록은 계산에서 빠져요. 대상 블록 수에는 아직 판정 전인 블록도 들어가요(원래 엑셀과 같은 방식). 연간 불량률은 월별 평균 불량률의 평균, 연간 불합격률은 불합격 건수 합 ÷ 대상 블록 수 합이에요. ‘–’는 그 달에 측정한 블록이 없다는 뜻이에요(0%와 달라요).</p></div></section>
   </div>
 
   <div id="v-month" class="view" hidden>
@@ -371,7 +383,7 @@ body{margin:0}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.2.0';
+const APP_VERSION='1.2.1';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -713,53 +725,69 @@ function render(){rTop();({board:rBoard,month:rMonth,sched:rSched,set:rSet})[S.t
 const loading=()=>!S.data[S.y]&&!S.init;
 const needPass=()=>!S.data[S.y]&&(S.st[S.y]||{}).state==='pass';
 
+// 화면 전체가 비는 상태(받는 중·비밀번호 필요·데이터 없음): 메시지 하나와 다음 행동 하나만 보여 줘요
+function blank(){
+  if(loading())return{t:'데이터 받는 중…'};
+  if(needPass())return{t:/맞지/.test((S.st[S.y]||{}).msg||'')?'팀 비밀번호가 맞지 않아요':'팀 비밀번호가 필요해요',d:'데이터는 팀 비밀번호로 잠겨 있어요. 관리자에게 받은 비밀번호를 한 번만 넣으면 돼요.',b:'<button class="btn pri" data-act="goto" data-t="set">비밀번호 넣기</button>'};
+  if(yrRows(S.y).length)return null;
+  const st=S.st[S.y]||{};
+  if(S.offline||st.state==='err')return{t:S.offline?'인터넷 연결을 확인해 주세요':'데이터를 받지 못했어요',d:S.offline?'연결되면 다시 시도해 주세요.':esc(st.msg||''),b:'<button class="btn pri" data-act="refresh">다시 시도</button>'};
+  return{t:`${S.y}년 데이터가 아직 없어요`,d:'관리자가 엑셀을 올리면 1~2분 뒤 여기에 보여요.',b:'<button class="btn" data-act="admin">엑셀 올리기 (관리자)</button>'};
+}
+const blankHTML=B=>`<div class="blank"><p class="lead">${B.t}</p>${B.d?`<p class="meta">${B.d}</p>`:''}${B.b?`<div class="acts">${B.b}</div>`:''}</div>`;
+const ppH=v=>{const t=pp(v);return t==='변동 없음'?t:`<span class="${v>0?'up':'dn'}">${t}</span>`};
+
 function rBoard(){
   const k=S.metric,lab=k==='rate'?'평균 불량률':'불합격률',val=s=>k==='rate'?s.avg:s.fr;
-  const Y=yearCalc(S.y),cur=Y.months[S.m-1],prev=S.m>1?Y.months[S.m-2]:null,a=cur.s['전체'],any=Y.months.some(x=>x.has);
+  // 측정(불량률)·대상(불합격률)이 하나도 없으면 0%가 아니라 '측정 전'
+  const hv=s=>k==='rate'?s.n>0:s.t>0;
+  const B=blank(),hh=`<div class="hh"><button class="step" data-act="mprev" aria-label="이전 달"${S.m<=1?' disabled':''}>‹</button><h1>${S.y}년 ${S.m}월</h1><button class="step" data-act="mnext" aria-label="다음 달"${S.m>=12?' disabled':''}>›</button></div>`;
+  document.querySelectorAll('#v-board .sec').forEach(x=>x.hidden=!!B);
+  if(B){F('b-hero').innerHTML=`<div class="in">${blankHTML(B)}</div>`;return}
+  const Y=yearCalc(S.y),cur=Y.months[S.m-1],prev=S.m>1?Y.months[S.m-2]:null,a=cur.s['전체'];
   let figs,sub='';
-  if(loading()){figs='<div class="fig"><b class="num">…</b><span>데이터 받는 중</span></div>'}
-  else if(needPass()){
-    figs='<div class="fig"><b class="num">–</b><span>팀 비밀번호 필요</span></div>';
-    sub=`<p class="meta">${esc((S.st[S.y]||{}).msg||'')} 관리자에게 받은 비밀번호를 한 번만 넣으면 돼요.</p><div class="acts"><button class="btn pri" data-act="goto" data-t="set">비밀번호 넣기</button></div>`;
-  }else if(!any){
-    figs=`<div class="fig"><b class="num">–</b><span>${S.y}년 데이터 없음</span></div>`;
-    sub=`<p class="meta">${S.offline?'인터넷 연결을 확인해 주세요.':'아직 관리자가 올린 엑셀이 없어요. 관리자는 설정 → 관리자에서 올릴 수 있어요.'}</p>`;
-  }else if(!cur.has){
-    figs=`<div class="fig"><b class="num">–</b><span>${S.m}월 기록 없음</span></div>`;
+  if(!cur.has){
+    figs=`<p class="lead">${S.m}월 기록이 없어요</p>`;
     sub='<p class="meta">아래 막대를 눌러 다른 달을 볼 수 있어요.</p>';
   }else{
-    figs=`<div class="fig"><b class="num">${pct(a.avg)}</b><span>평균 불량률</span></div><div class="fig f2"><b class="num">${pct(a.fr)}</b><span>불합격률</span></div>`;
-    if(prev&&prev.has)sub+=`<p class="delta">${prev.m}월보다 불량률 ${pp(a.avg-prev.s['전체'].avg)} · 불합격률 ${pp(a.fr-prev.s['전체'].fr)}</p>`;
+    figs=`<div class="fig"><b class="num">${a.n?pct(a.avg):'–'}</b><span>평균 불량률${a.n?'':' · 측정 전'}</span></div><div class="fig f2"><b class="num">${a.t?pct(a.fr):'–'}</b><span>불합격률</span></div>`;
+    if(a.n<a.t){const open=cur.rows.some(r=>r.st==='진행중'||r.st==='예정');
+      sub+=`<p class="ptag">${open?'<i class="chip sp">진행 중</i>':''}<span>측정 ${a.n}/${a.t}블록 기준${open?' · 바뀔 수 있어요':''}</span></p>`}
+    if(prev&&prev.has){const pa=prev.s['전체'],ds=[];
+      if(a.n&&pa.n)ds.push(`불량률 ${ppH(a.avg-pa.avg)}`);
+      if(a.t&&pa.t)ds.push(`불합격률 ${ppH(a.fr-pa.fr)}`);
+      if(ds.length)sub+=`<p class="delta">${prev.m}월보다 ${ds.join(' · ')}</p>`}
     sub+=`<p class="meta">대상 ${a.t}블록 · 판정 ${a.p+a.f+a.s}건 (불합격 ${a.f} · 특채 ${a.s} · 합격 ${a.p}) · 소조·이월 제외</p>`;
   }
-  const vals=Y.months.map(x=>x.has?val(x.s['전체']):null),got=vals.filter(v=>v!=null);
+  const vals=Y.months.map(x=>x.has&&hv(x.s['전체'])?val(x.s['전체']):null),got=vals.filter(v=>v!=null);
   const mx=k==='fail'?1:Math.max(0.0001,...got)*1.15;
   const cols=Y.months.map((x,i)=>{const v=vals[i],on=x.m===S.m,h=v==null?0:Math.max(1,v/mx*100);
-    return `<button class="col${on?' on':''}${v!=null?' has':''}" data-m="${x.m}" style="--h:${h.toFixed(2)}%" aria-pressed="${on}" aria-label="${x.m}월 ${lab} ${v==null?'기록 없음':pct(v)}"><span class="bw">${v!=null?`<i></i><b class="v">${pct(v)}</b>`:''}</span><em>${x.m}월</em></button>`}).join('');
-  F('b-hero').innerHTML=`<div class="in">
-    <div class="hh"><button class="step" data-act="mprev" aria-label="이전 달"${S.m<=1?' disabled':''}>‹</button><h1>${S.y}년 ${S.m}월</h1><button class="step" data-act="mnext" aria-label="다음 달"${S.m>=12?' disabled':''}>›</button></div>
+    return `<button class="col${on?' on':''}${v!=null?' has':''}" data-m="${x.m}" style="--h:${h.toFixed(2)}%" aria-pressed="${on}" aria-label="${x.m}월 ${lab} ${v!=null?pct(v):x.has?'측정 전':'기록 없음'}"><span class="bw">${v!=null?`<i></i><b class="v">${pct(v)}</b>`:''}</span><em>${x.m}월</em></button>`}).join('');
+  F('b-hero').innerHTML=`<div class="in">${hh}
     <div class="figs">${figs}</div>${sub}
     <div class="caprow"><span class="cap">월별 ${lab} · 막대를 누르면 그 달로 바뀌어요</span><div class="seg" role="group" aria-label="그래프 지표"><button data-k="rate" aria-pressed="${k==='rate'}">불량률</button><button data-k="fail" aria-pressed="${k==='fail'}">불합격률</button></div></div>
     <div class="chart">${cols}</div></div>`;
   F('b-vh').textContent=`${S.m}월 협력사별 ${lab}`;
-  if(!cur.has)F('b-ven').innerHTML=`<p class="empty">${loading()?'불러오는 중…':'이 달에는 기록이 없어요.'}</p>`;
+  if(!cur.has)F('b-ven').innerHTML='<p class="empty">이 달에는 기록이 없어요.</p>';
   else{
     const vmax=k==='fail'?1:Math.max(0.0001,...KEYS.map(v=>val(cur.s[v])))*1.15;
-    let worst=null;VEN.forEach(v=>{if(val(cur.s[v])>0&&(!worst||val(cur.s[v])>val(cur.s[worst])))worst=v});
-    F('b-ven').innerHTML=KEYS.map(v=>{const s=cur.s[v],x=val(s),w=Math.min(1,x/vmax);
+    let worst=null;VEN.forEach(v=>{if(hv(cur.s[v])&&val(cur.s[v])>0&&(!worst||val(cur.s[v])>val(cur.s[worst])))worst=v});
+    F('b-ven').innerHTML=KEYS.map(v=>{const s=cur.s[v],x=val(s),w=Math.min(1,x/vmax),ok=hv(s);
       const info=k==='rate'?`블록 ${s.t} · 측정 ${s.n}`:`대상 ${s.t} · 불합격 ${s.f} · 특채 ${s.s}`;
-      const dd=prev&&prev.has?` · ${prev.m}월보다 ${pp(x-val(prev.s[v]))}`:'';
-      return `<div class="vrow${v==='전체'?' all':''}"><div class="vn"><b>${v}</b><small>${info}${dd}</small></div><div class="vt"><i class="${v==='전체'?'tot':v===worst?'hi':''}" style="width:calc((100% - 4.8em) * ${w.toFixed(4)})"></i><span>${pct(x)}</span></div></div>`}).join('');
+      const dd=ok&&prev&&prev.has&&hv(prev.s[v])?` · ${prev.m}월보다 ${ppH(x-val(prev.s[v]))}`:'';
+      const bar=ok?`<i class="${v==='전체'?'tot':v===worst?'hi':''}" style="width:calc((100% - 4.8em) * ${w.toFixed(4)})"></i><span>${pct(x)}</span>`:`<span class="na">${s.t?'– 측정 전':'– 블록 없음'}</span>`;
+      return `<div class="vrow${v==='전체'?' all':''}"><div class="vn"><b>${v}</b><small>${info}${dd}</small></div><div class="vt">${bar}</div></div>`}).join('');
   }
   F('b-sh').textContent=`협력사별 월 추이 · ${lab}`;
-  const allv=[];VEN.forEach(v=>Y.months.forEach(x=>{if(x.has)allv.push(val(x.s[v]))}));
+  const allv=[];VEN.forEach(v=>Y.months.forEach(x=>{if(x.has&&hv(x.s[v]))allv.push(val(x.s[v]))}));
   const smax=k==='fail'?1:Math.max(0.0001,...allv)*1.1;
-  F('b-sm').innerHTML=VEN.map(v=>{const an=Y.ann[v];
-    const bars=Y.months.map(x=>{const xv=x.has?val(x.s[v]):null;return `<i class="${x.m===S.m?'on':''}" style="--h:${xv==null?0:Math.max(1.5,xv/smax*100).toFixed(2)}%" title="${x.m}월 ${xv==null?'기록 없음':pct(xv)}"></i>`}).join('');
-    return `<div class="smc"><div class="smh"><b>${v}</b><span class="num">${pct(k==='rate'?an.avg:an.fr)}</span><small>${S.y}년</small></div><div class="mini" aria-hidden="true">${bars}</div><div class="mx"><span>1월</span><span>6월</span><span>12월</span></div></div>`}).join('');
+  F('b-sm').innerHTML=VEN.map(v=>{const an=Y.ann[v],ay=k==='rate'?(an.avg>0?pct(an.avg):'–'):(an.t?pct(an.fr):'–');
+    const bars=Y.months.map(x=>{const xv=x.has&&hv(x.s[v])?val(x.s[v]):null;return `<i class="${x.m===S.m?'on':''}" style="--h:${xv==null?0:Math.max(1.5,xv/smax*100).toFixed(2)}%" title="${x.m}월 ${xv!=null?pct(xv):x.has?'측정 전':'기록 없음'}"></i>`}).join('');
+    return `<div class="smc"><div class="smh"><b>${v}</b><span class="num">${ay}</span><small>${S.y}년</small></div><div class="mini" aria-hidden="true">${bars}</div><div class="mx"><span>1월</span><span>6월</span><span>12월</span></div></div>`}).join('');
   F('b-th').textContent=`월별 ${lab} 표`;
-  const tm=Y.months.filter(x=>x.has);
-  F('b-tb').innerHTML=!tm.length?`<p class="empty">${loading()?'불러오는 중…':'아직 기록이 없어요.'}</p>`:`<table><thead><tr><th>월</th>${KEYS.map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${tm.map(x=>`<tr${x.m===S.m?' class="cur"':''}><td>${x.m}월</td>${KEYS.map(v=>`<td>${pct(val(x.s[v]))}</td>`).join('')}</tr>`).join('')}<tr class="tot"><td>연간</td>${KEYS.map(v=>`<td>${pct(k==='rate'?Y.ann[v].avg:Y.ann[v].fr)}</td>`).join('')}</tr></tbody></table>`;
+  const tm=Y.months.filter(x=>x.has),td=s=>hv(s)?`<td>${pct(val(s))}</td>`:'<td class="na">–</td>';
+  const annTd=v=>{const an=Y.ann[v],ok=k==='rate'?an.avg>0:an.t>0;return ok?`<td>${pct(k==='rate'?an.avg:an.fr)}</td>`:'<td class="na">–</td>'};
+  F('b-tb').innerHTML=!tm.length?'<p class="empty">아직 기록이 없어요.</p>':`<table><thead><tr><th>월</th>${KEYS.map(v=>`<th>${v}</th>`).join('')}</tr></thead><tbody>${tm.map(x=>`<tr${x.m===S.m?' class="cur"':''}><td>${x.m}월</td>${KEYS.map(v=>td(x.s[v])).join('')}</tr>`).join('')}<tr class="tot"><td>연간</td>${KEYS.map(annTd).join('')}</tr></tbody></table>`;
 }
 function chips(box,countFn){
   box.innerHTML=Array.from({length:12},(_,i)=>{const m=i+1,c=countFn(m);return `<button class="${m===S.m?'on':''}${c?'':' e'}" data-m="${m}" aria-pressed="${m===S.m}">${m}월<small>${c||'–'}</small></button>`}).join('');
@@ -768,17 +796,24 @@ function chips(box,countFn){
 }
 const emptyMsg=()=>needPass()?'팀 비밀번호를 설정에서 넣어 주세요.':S.data[S.y]?`${S.m}월 기록이 없어요.`:`${S.y}년 데이터가 아직 없어요.`;
 function rMonth(){
+  const B=blank();
+  ['m-chips','m-sum','m-ven'].forEach(id=>F(id).hidden=!!B);F('m-h').parentNode.hidden=!!B;document.querySelector('#v-month .tools').hidden=!!B;
+  if(B){F('m-list').innerHTML=blankHTML(B);F('m-list').classList.remove('list');return}
+  F('m-list').classList.add('list');
   chips(F('m-chips'),m=>monRows(S.y,m).length);
   const rows=monRows(S.y,S.m),s=summ(rows);
   F('m-h').textContent=`${S.y}년 ${S.m}월 협력사별 요약`;
   F('m-cnt').textContent=rows.length?`블록 ${rows.length} · 이월 ${rows.filter(isCarry).length} · 소조 ${rows.filter(r=>r.ven==='소조').length} (계산 제외)`:'';
-  F('m-sum').innerHTML=`<table><thead><tr><th>협력사</th><th>대상</th><th>평균 불량률</th><th>합격</th><th>불합격</th><th>특채</th><th>불합격률</th></tr></thead><tbody>${KEYS.map(v=>{const o=s[v];return `<tr${v==='전체'?' class="tot"':''}><td>${v}</td><td>${o.t}</td><td>${pct(o.avg)}</td><td>${o.p}</td><td>${o.f}</td><td>${o.s}</td><td>${pct(o.fr)}</td></tr>`}).join('')}</tbody></table>`;
+  const na='<td class="na">–</td>';
+  F('m-sum').innerHTML=`<table><thead><tr><th>협력사</th><th>대상</th><th>평균<br>불량률</th><th>합격</th><th>불합격</th><th>특채</th><th>불합격률</th></tr></thead><tbody>${KEYS.map(v=>{const o=s[v];return `<tr${v==='전체'?' class="tot"':''}><td>${v}</td><td>${o.t}</td>${o.n?`<td>${pct(o.avg)}</td>`:na}<td>${o.p}</td><td>${o.f}</td><td>${o.s}</td>${o.t?`<td>${pct(o.fr)}</td>`:na}</tr>`}).join('')}</tbody></table>`;
   F('m-ven').innerHTML=['',...VEN5].map(v=>`<button class="${S.ven===v?'on':''}" data-ven="${v}" aria-pressed="${S.ven===v}">${v||'협력사 전체'}</button>`).join('');
   rList();
 }
+const ynChip=(l,y)=>`<i class="chip ${y?'ok':'plan'}" title="${l} ${y?'완료':'안 됨'}"><span class="lb">${l} </span>${y?'✓':'✕'}</i>`;
 function rowHTML(r,showM){
-  const c=isCarry(r);
-  return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span><span class="c-dk${r.dk?' y':''}">${r.dk?'✓':'–'}<span class="lb"> DK</span></span><span class="c-rg${r.reg?' y':''}">${r.reg?'✓':'–'}<span class="lb"> 등록</span></span><span class="c-ca">${c?'<i class="chip carry">이월</i>':''}</span></div>`;
+  // DK·등록은 측정했거나 완료된 블록에만 의미가 있어서, 아직 안 한 블록에는 ✕를 늘어놓지 않아요
+  const c=isCarry(r),yn=r.dk||r.reg||r.rate!=null||r.st==='완료';
+  return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span>${yn?`<span class="c-dk">${ynChip('DK',r.dk)}</span><span class="c-rg">${ynChip('등록',r.reg)}</span>`:''}<span class="c-ca">${c?'<i class="chip carry">이월</i>':''}</span></div>`;
 }
 function rList(){
   const q=S.q.trim().toLowerCase();
@@ -790,11 +825,12 @@ function rList(){
 }
 function rSched(){
   const open=r=>r.st!=='완료'&&(r.hull||r.blk);
+  const B=blank();F('s-chips').hidden=!!B;F('s-h').parentNode.hidden=!!B;
+  if(B){F('s-list').innerHTML=blankHTML(B);return}
   chips(F('s-chips'),m=>monRows(S.y,m).filter(open).length);
   const all=monRows(S.y,S.m),rows=all.filter(open).sort((a,b)=>dkey(a)-dkey(b)||a.ord-b.ord);
   F('s-h').textContent=`${S.y}년 ${S.m}월 검사·계측 일정`;
   F('s-cnt').textContent=all.length?`남은 블록 ${rows.length} · 완료 ${all.length-rows.length}건은 숨김`:'';
-  if(loading()){F('s-list').innerHTML='<p class="empty">불러오는 중…</p>';return}
   if(!rows.length){F('s-list').innerHTML=`<p class="empty">${all.length?'이 달 블록은 모두 완료됐어요.':emptyMsg()}</p>`;return}
   const groups=[];
   for(const r of rows){const p=pd(r.plan,r.y,r.m),key=p?`${p.y}-${p.m}-${p.d||0}`:'x';let g=groups[groups.length-1];if(!g||g.key!==key){g={key,p,items:[]};groups.push(g)}g.items.push(r)}
@@ -803,7 +839,7 @@ function rSched(){
     if(!g.p)lab='날짜 미정';
     else if(!g.p.d)lab=`${g.p.y!==S.y?g.p.y+'년 ':''}${g.p.m}월 중 (날짜 미정)`;
     else{const dt=new Date(g.p.y,g.p.m-1,g.p.d),n=Math.round((dt-TODAY)/864e5);lab=`${g.p.y!==S.y?g.p.y+'년 ':''}${g.p.m}월 ${g.p.d}일 (${WD[dt.getDay()]})`;rel=n===0?'오늘':n===1?'내일':n>1?`D-${n}`:`${-n}일 지남`;cls=n===0?'today':n<0?'late':''}
-    return `<div class="sg"><div class="sgh"><b>${lab}</b>${rel?`<span class="rel ${cls}">${rel}</span>`:''}</div>${g.items.map(r=>{const c=isCarry(r);return `<div class="si${r.st==='진행중'?' go':''}${c?' ca':''}"><span class="si-id">${esc(r.hull)} <span class="mut">${esc(r.blk)}</span></span><span class="si-m">${esc(r.ven)||'–'} · 계측 ${dshort(r.conf,r.y,r.m)}${r.rate!=null?' · '+pct(r.rate):''}</span><span class="si-c">${stChip(r.st)}${c?'<i class="chip carry">이월</i>':''}</span></div>`}).join('')}</div>`}).join('');
+    return `<div class="sg"><div class="sgh"><b>${lab}</b>${rel?`<span class="rel ${cls}">${rel}</span>`:''}</div>${g.items.map(r=>{const c=isCarry(r);return `<div class="si${r.st==='진행중'?' go':''}${c?' ca':''}"><span class="si-id">${esc(r.hull)} <span class="mut">${esc(r.blk)}</span></span><span class="si-m">${esc(r.ven)||'협력사 미정'}${r.conf?' · 계측 '+dshort(r.conf,r.y,r.m):''}${r.rate!=null?' · '+pct(r.rate):''}</span><span class="si-c">${stChip(r.st)}${c?'<i class="chip carry">이월</i>':''}</span></div>`}).join('')}</div>`}).join('');
 }
 function rSet(){
   const ix=(S.index&&S.index.years)||{},ys=Object.keys(ix).map(Number).sort((a,b)=>a-b);
@@ -899,6 +935,7 @@ function act(a,el){
   if(a==='mprev'&&S.m>1){S.m--;return render()}
   if(a==='mnext'&&S.m<12){S.m++;return render()}
   if(a==='goto')return setTab(el.dataset.t);
+  if(a==='admin'){setTab('set');const d=F('admin');d.open=true;setTimeout(()=>{d.scrollIntoView({block:'start'});d.querySelector('summary').focus({preventScroll:true})},60);return}
   if(a==='refresh')return fetchAll(false);
   if(a==='pass')return savePass();
   if(a==='token')return saveToken();
