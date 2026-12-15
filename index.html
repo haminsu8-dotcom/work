@@ -416,6 +416,8 @@ button.vrow.all{padding-top:14px}
     <div class="ed-b">
       <div><div class="seg shk" role="group" aria-label="보낼 내용"><button data-shk="stat" aria-pressed="true">정도지표</button><button data-shk="sched" aria-pressed="false">검사 일정</button></div></div>
       <div class="g2"><label class="fl">월<select id="sh-m"></select></label><label class="fl">호선·블록 (안 넣으면 전체)<input id="sh-q" type="search" placeholder="예: 3105, B46" autocomplete="off" enterkeyhint="done"></label></div>
+      <label class="fl" id="sh-wl">기간 (주 단위·직접 지정)<select id="sh-w"></select></label>
+      <div class="g2" id="sh-cr" hidden><label class="fl">시작일<input type="date" id="sh-cs"></label><label class="fl">종료일<input type="date" id="sh-ce"></label></div>
       <fieldset><legend>협력사 <span class="mut">(여러 곳 고를 수 있어요)</span></legend><div class="opts" id="sh-v"></div></fieldset>
       <div class="cks" id="sh-cks"><label class="ck"><input type="checkbox" id="sh-g">협력사별로 묶기</label><label class="ck"><input type="checkbox" id="sh-s">협력사별 요약 넣기</label></div>
       <div><div class="codebar"><div class="seg" id="sh-pvs" role="group" aria-label="미리 보기"><button data-pv="text" aria-pressed="true">글</button><button data-pv="img" aria-pressed="false" id="sh-pvi">그래프 사진</button></div><span id="sh-n" class="mut"></span></div><pre class="code shpre" id="sh-pre"></pre><div class="shimg" id="sh-imgw" hidden><img id="sh-img" alt="공유할 그래프 사진 미리 보기"></div></div>
@@ -444,7 +446,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.6.1';
+const APP_VERSION='1.6.3';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1036,7 +1038,7 @@ async function exportX(){
 }
 
 /* ---------- 카톡 공유 (글·사진·엑셀) ---------- */
-const SH={k:'stat',m:1,vs:[],q:'',g:true,s:true,from:null,pv:'text',pk:0,pt:0};
+const SH={k:'stat',m:1,w:'',cs:'',ce:'',vs:[],q:'',g:true,s:true,from:null,pv:'text',pk:0,pt:0};
 const fullhm=t=>{if(!t)return'';const d=new Date(t);return `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
 // 공유할 협력사: 안 고르면 전체, 여러 곳을 고르면 고른 협력사만 (다른 협력사·전체 숫자는 넣지 않아요)
 const shIn=r=>!SH.vs.length||SH.vs.includes(r.ven);
@@ -1073,11 +1075,44 @@ function shLine(r,withVen){
   const m=shMeta(r,withVen);if(m)p.push(m);
   return `- ${r.hull} ${r.blk} · ${p.filter(Boolean).join(' · ')}`;
 }
+// 주 단위(월~일) 끊기: 그 달에 걸친 주 + 검사계획일이 다른 달인 블록의 주
+const ymd=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const monday=dt=>{const x=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x};
+const pdate=r=>{const p=pd(r.plan,r.y,r.m);return p&&p.d?new Date(p.y,p.m-1,p.d):null};
+const md=dt=>`${dt.getMonth()+1}/${dt.getDate()}`;
+function schWeeks(y,m,rows){
+  const ks=new Set(),f=new Date(y,m-1,1),l=new Date(y,m,0);
+  for(let d=monday(f);d<=l;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+7))ks.add(ymd(d));
+  rows.forEach(r=>{const d=pdate(r);if(d)ks.add(ymd(monday(d)))});
+  let n=0;
+  return[...ks].sort().map(k=>{const [a,b,c]=k.split('-').map(Number),s=new Date(a,b-1,c),e=new Date(a,b-1,c+6),inM=s<=l&&e>=f;
+    return{key:k,s,e,n:inM?++n:0,cnt:rows.filter(r=>{const d=pdate(r);return d&&d>=s&&d<=e}).length,now:TODAY>=s&&TODAY<=e}});
+}
+const wkName=w=>w.n?`${w.n}주차`:`${md(w.s)}~${md(w.e)}`;
+const isoD=v=>{const p=ISO.test(v||'')?v.split('-').map(Number):null;return p?new Date(p[0],p[1]-1,p[2]):null};
+const ymdW=dt=>`${md(dt)} (${WD[dt.getDay()]})`;
+// 직접 지정: 시작일~종료일 사이에 검사계획일이 있는 블록 (달과 상관없이 불러온 모든 데이터에서)
+function schRange(){
+  let s=isoD(SH.cs),e=isoD(SH.ce);if(s&&e&&e<s)[s,e]=[e,s];
+  const y=s?s.getFullYear():S.y,q=SH.q.trim(),dd=S.data[S.y];
+  const base=s&&e?S.rows.filter(r=>{if(!shIn(r)||!qMatch(r,q))return false;const d=pdate(r);return d&&d>=s&&d<=e}):[];
+  const rows=base.filter(schOpen).sort((a,b)=>dkey(a)-dkey(b)||a.ord-b.ord),done=base.length-rows.length;
+  const two=s&&e&&s.getFullYear()!==e.getFullYear(),fd=dt=>two?`${dt.getFullYear()}.${dt.getMonth()+1}.${dt.getDate()}`:md(dt);
+  const lab=s&&e?`${fd(s)} ~ ${fd(e)}`:'';
+  const sub=[s&&e?`${two?fd(s):ymdW(s)} ~ ${two?fd(e):ymdW(e)}`:'',dd&&dd.at?`${fullhm(dd.at)} 업데이트 기준`:'',`남은 블록 ${rows.length}건${done?` (완료 ${done}건 제외)`:''}`].filter(Boolean).join(' · ');
+  const c8=dt=>ymd(dt).replace(/-/g,'');
+  return{sched:true,cr:{s,e,ok:!!(s&&e)},y,m:SH.m,rows,done,all:base,weeks:schWeeks(S.y,SH.m,monRows(S.y,SH.m).filter(r=>shIn(r)&&qMatch(r,q)&&schOpen(r))),wk:null,keys:[],groups:schGroups(rows,y),sub,q,
+    title:`${two?'':y+'년 '}${lab} 검사·계측 일정${SH.vs.length?' · '+shName():''}`,
+    sheet:lab.replace(/\//g,'.').slice(0,31),fn:s&&e?`${two?'':y+'년'}${fd(s).replace(/\//g,'.')}-${fd(e).replace(/\//g,'.')}`:'',an:s&&e?`${c8(s)}-${c8(e)}`:''};
+}
 function schData(){
-  const y=S.y,m=SH.m,q=SH.q.trim(),all=monRows(y,m).filter(r=>shIn(r)&&qMatch(r,q));
+  if(SH.w==='c')return schRange();
+  const y=S.y,m=SH.m,q=SH.q.trim(),base=monRows(y,m).filter(r=>shIn(r)&&qMatch(r,q));
+  const weeks=schWeeks(y,m,base.filter(schOpen)),wk=SH.w?weeks.find(w=>w.key===SH.w)||null:null;
+  const all=wk?base.filter(r=>{const d=pdate(r);return d&&d>=wk.s&&d<=wk.e}):base,undated=wk?base.filter(r=>schOpen(r)&&!pdate(r)).length:0;
   const rows=all.filter(schOpen).sort((a,b)=>dkey(a)-dkey(b)||a.ord-b.ord),done=all.length-rows.length;
-  const dd=S.data[y],sub=[dd&&dd.at?`${fullhm(dd.at)} 업데이트 기준`:'',`남은 블록 ${rows.length}건${done?` (완료 ${done}건 제외)`:''}`].filter(Boolean).join(' · ');
-  return{sched:true,y,m,rows,done,all,keys:[],groups:schGroups(rows,y),sub,q,title:`${y}년 ${m}월 검사·계측 일정${SH.vs.length?' · '+shName():''}`};
+  const dd=S.data[y],sub=[wk?`${md(wk.s)} (월) ~ ${md(wk.e)} (일)`:'',dd&&dd.at?`${fullhm(dd.at)} 업데이트 기준`:'',`남은 블록 ${rows.length}건${done?` (완료 ${done}건 제외)`:''}`,undated?`날짜 미정 ${undated}건은 빠짐`:''].filter(Boolean).join(' · ');
+  return{sched:true,y,m,rows,done,all,weeks,wk,keys:[],groups:schGroups(rows,y),sub,q,title:`${y}년 ${m}월${wk?' '+wkName(wk):''} 검사·계측 일정${SH.vs.length?' · '+shName():''}`};
 }
 function schLine(r,withVen){
   const p=[];if(withVen)p.push(r.ven||'협력사 미정');if(r.st)p.push(r.st);
@@ -1115,7 +1150,8 @@ function shText(d){
 }
 function openShare(el){
   if(blank())return;
-  SH.from=el||null;SH.k=S.tab==='sched'?'sched':'stat';SH.m=S.m;SH.vs=S.ven?[S.ven]:[];SH.q=S.tab==='month'?S.q.trim():'';SH.g=true;SH.s=true;
+  SH.from=el||null;SH.k=S.tab==='sched'?'sched':'stat';SH.m=S.m;SH.vs=S.ven?[S.ven]:[];SH.q=S.tab==='month'?S.q.trim():'';SH.g=true;SH.s=true;SH.w='';
+  {const k=SH.k;SH.k='sched';const w=shData().weeks.find(w=>w.now&&w.cnt);SH.k=k;if(w)SH.w=w.key}
   F('sh-m').innerHTML=Array.from({length:12},(_,i)=>{const n=monRows(S.y,i+1).length;return `<option value="${i+1}"${n?'':' disabled'}>${S.y}년 ${i+1}월${n?` · ${n}블록`:' · 기록 없음'}</option>`}).join('');
   F('sh-v').innerHTML=['',...VEN5].map(v=>`<label class="opt"><input type="checkbox" name="sh-v" value="${v}"><span>${v||'전체'}</span></label>`).join('');
   F('sh-q').value=SH.q;F('sh-g').checked=SH.g;F('sh-s').checked=SH.s;F('sh-msg').textContent='';
@@ -1131,13 +1167,16 @@ function rShare(){
   F('sh-cks').hidden=sch;F('sh-pvi').textContent=sch?'일정 사진':'그래프 사진';F('sh').querySelector('[data-act=shimg]').textContent=sch?'일정 사진으로':'그래프 사진으로';
   const imOk=()=>sch?d.rows.length>0:chartOk();
   const d=shData(),none=!d.rows.length&&!d.keys.length;
+  F('sh-wl').hidden=!sch;
+  if(sch){F('sh-w').innerHTML=`<option value="">이 달 전체</option>`+d.weeks.map(w=>`<option value="${w.key}"${w.cnt||w.key===SH.w?'':' disabled'}>${w.n?w.n+'주차 · ':''}${md(w.s)} ~ ${md(w.e)} · ${w.cnt?w.cnt+'블록':'없음'}${w.now?' · 이번 주':''}</option>`).join('')+`<option value="c">직접 지정 (시작일 ~ 종료일)</option>`;F('sh-w').value=d.cr?'c':d.wk?d.wk.key:'';F('sh-cs').value=SH.cs;F('sh-ce').value=SH.ce}
+  F('sh-cr').hidden=!(sch&&d.cr);F('sh-m').disabled=!!(sch&&d.cr);
   F('sh-pre').textContent=shText(d);
   const img=SH.pv==='img';
   F('sh').querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pv===SH.pv)));
   F('sh-pre').hidden=img;F('sh-imgw').hidden=!img;
   F('sh-n').textContent=img?'':sch?`남은 블록 ${d.rows.length}건`:`블록 ${d.rows.length}건`;
   F('sh').querySelectorAll('.ed-f .btn').forEach(b=>b.disabled=b.dataset.act==='shimg'?!imOk():none);
-  F('sh-msg').textContent=sch?(img&&!d.rows.length?'남은 블록이 없어서 일정 사진을 만들 수 없어요.':''):!chartOk()?'소조는 계산에서 빠져서 그래프 사진을 만들 수 없어요. 글이나 엑셀로 보내 주세요.':img&&d.q?'그래프 사진에는 호선·블록 검색이 적용되지 않아요. 그 달 전체 숫자로 그려요.':'';
+  F('sh-msg').textContent=sch?(d.cr&&!d.cr.ok?'시작일과 종료일을 넣어 주세요.':img&&!d.rows.length?'남은 블록이 없어서 일정 사진을 만들 수 없어요.':''):!chartOk()?'소조는 계산에서 빠져서 그래프 사진을 만들 수 없어요. 글이나 엑셀로 보내 주세요.':img&&d.q?'그래프 사진에는 호선·블록 검색이 적용되지 않아요. 그 달 전체 숫자로 그려요.':'';
   if(img&&imOk()){const k=++SH.pk;clearTimeout(SH.pt);SH.pt=setTimeout(async()=>{try{const c=await shCanvas(shData());if(k!==SH.pk)return;const u=c.toDataURL('image/png');F('sh-img').src=u}catch(e){}},120)}
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
@@ -1155,7 +1194,9 @@ async function copyText(t){
 async function shSend(kind){
   const d=shData(),msg=F('sh-msg'),btns=F('sh').querySelectorAll('.ed-f .btn');
   if(!d.rows.length&&!d.keys.length)return;
-  const fn=`정도지표_${d.sched?'검사일정_':''}${d.y}년${d.m}월${SH.vs.length?'_'+SH.vs.join('_'):''}`,an=`jeongdo_${d.sched?'sched_':''}${d.y}-${String(d.m).padStart(2,'0')}${SH.vs.length?'_'+SH.vs.map(v=>VROM[v]||'v').join('-'):''}`;
+  const wf=d.wk?(d.wk.n?d.wk.n+'주차':md(d.wk.s).replace('/','.')+'주'):'',wa=d.wk?'_w'+(d.wk.n||d.wk.key.slice(5).replace('-','')):'';
+  const vk=SH.vs.length?'_'+SH.vs.join('_'):'',va=SH.vs.length?'_'+SH.vs.map(v=>VROM[v]||'v').join('-'):'';
+  const fn=d.cr?`정도지표_검사일정_${d.fn}${vk}`:`정도지표_${d.sched?'검사일정_':''}${d.y}년${d.m}월${wf?'_'+wf:''}${vk}`,an=d.cr?`jeongdo_sched_${d.an}${va}`:`jeongdo_${d.sched?'sched_':''}${d.y}-${String(d.m).padStart(2,'0')}${wa}${va}`;
   btns.forEach(b=>b.disabled=true);
   try{
     if(kind==='text'){
@@ -1169,7 +1210,7 @@ async function shSend(kind){
     }else{
       msg.textContent='엑셀 파일 만드는 중…';
       const X=await loadX(),wb=X.utils.book_new();
-      if(d.sched)X.utils.book_append_sheet(wb,schSheet(X,d),`${d.m}월 일정`);else X.utils.book_append_sheet(wb,monthSheet(X,`${d.title}${d.q?` (호선·블록: ${d.q})`:''} 블록 검사 및 계측 현황`,d.rows,d.sm,d.keys,d.m),`${d.m}월`);
+      if(d.sched)X.utils.book_append_sheet(wb,schSheet(X,d),d.cr?d.sheet||'일정':d.wk?`${d.m}월 ${wkName(d.wk).replace(/\//g,'.')}`:`${d.m}월 일정`);else X.utils.book_append_sheet(wb,monthSheet(X,`${d.title}${d.q?` (호선·블록: ${d.q})`:''} 블록 검사 및 계측 현황`,d.rows,d.sm,d.keys,d.m),`${d.m}월`);
       const out=X.write(wb,{bookType:'xlsx',type:'array'});
       const r=await shareFile(new File([out],fn+'.xlsx',{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),an+'.xlsx');
       msg.textContent=r==='saved'?`${an}.xlsx 파일을 저장했어요. 카톡 채팅방에서 + → 파일 → 다운로드에서 골라 보내 주세요.`:'';
@@ -1258,7 +1299,7 @@ async function schCanvas(d){
   let y=P;
   {const t=d.title.replace(/^\d{4}년 /,`${d.y}년 `);let z=22;f(800,z);while(z>15&&x.measureText(t).width>cw){z--;f(800,z)}tx(t,P,y+22)}
   rect(P,y+32,40,4,C.acc);y+=46;
-  f(400,12);tx(d.sub,P,y+12,'left',C.mut);y+=20;
+  f(400,12);{let ln='';d.sub.split(' · ').forEach(p=>{const t=ln?ln+' · '+p:p;if(ln&&x.measureText(t).width>cw){tx(ln,P,y+12,'left',C.mut);y+=18;ln=p}else ln=t});if(ln){tx(ln,P,y+12,'left',C.mut);y+=20}}
   if(d.q){tx(`호선·블록: ${d.q}`,P,y+12,'left',C.mut);y+=20}
   y+=8;
   d.groups.forEach(g=>{
@@ -1421,7 +1462,7 @@ document.addEventListener('change',e=>{
   else if(e.target.id==='x-in'){const f=e.target.files&&e.target.files[0];e.target.value='';pickFile(f)}
 });
 F('q').addEventListener('input',e=>{S.q=e.target.value;rList()});
-F('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='sh-q')SH.q=t.value;else if(t.id==='sh-m')SH.m=+t.value;else if(t.name==='sh-v'){const v=t.value;SH.vs=!v?[]:t.checked?[...SH.vs,v]:SH.vs.filter(x=>x!==v);SH.vs=VEN5.filter(x=>SH.vs.includes(x));if(SH.vs.length===VEN5.length)SH.vs=[]}else if(t.id==='sh-g')SH.g=t.checked;else if(t.id==='sh-s')SH.s=t.checked;else return;rShare()});
+F('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='sh-q')SH.q=t.value;else if(t.id==='sh-m'){SH.m=+t.value;SH.w=''}else if(t.id==='sh-w'){if(t.value==='c'&&SH.w!=='c'){const d0=shData(),s0=d0.wk?d0.wk.s:new Date(S.y,SH.m-1,1),e0=d0.wk?d0.wk.e:new Date(S.y,SH.m,0);SH.cs=ymd(s0);SH.ce=ymd(e0)}SH.w=t.value}else if(t.id==='sh-cs')SH.cs=t.value;else if(t.id==='sh-ce')SH.ce=t.value;else if(t.name==='sh-v'){const v=t.value;SH.vs=!v?[]:t.checked?[...SH.vs,v]:SH.vs.filter(x=>x!==v);SH.vs=VEN5.filter(x=>SH.vs.includes(x));if(SH.vs.length===VEN5.length)SH.vs=[]}else if(t.id==='sh-g')SH.g=t.checked;else if(t.id==='sh-s')SH.s=t.checked;else return;rShare()});
 F('sh-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!F('ed').hidden)closeEdit();else if(!F('sh').hidden)closeShare()}});
 F('ed-f').addEventListener('submit',e=>{e.preventDefault();saveEdit(false)});
