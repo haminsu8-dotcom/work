@@ -418,7 +418,7 @@ button.vrow.all{padding-top:14px}
       <div class="g2"><label class="fl">월<select id="sh-m"></select></label><label class="fl">호선·블록 (안 넣으면 전체)<input id="sh-q" type="search" placeholder="예: 3105, B46" autocomplete="off" enterkeyhint="done"></label></div>
       <fieldset><legend>협력사 <span class="mut">(여러 곳 고를 수 있어요)</span></legend><div class="opts" id="sh-v"></div></fieldset>
       <div class="cks" id="sh-cks"><label class="ck"><input type="checkbox" id="sh-g">협력사별로 묶기</label><label class="ck"><input type="checkbox" id="sh-s">협력사별 요약 넣기</label></div>
-      <div><div class="codebar"><div class="seg" id="sh-pvs" role="group" aria-label="미리 보기"><button data-pv="text" aria-pressed="true">글</button><button data-pv="img" aria-pressed="false">그래프 사진</button></div><span id="sh-n" class="mut"></span></div><pre class="code shpre" id="sh-pre"></pre><div class="shimg" id="sh-imgw" hidden><img id="sh-img" alt="공유할 그래프 사진 미리 보기"></div></div>
+      <div><div class="codebar"><div class="seg" id="sh-pvs" role="group" aria-label="미리 보기"><button data-pv="text" aria-pressed="true">글</button><button data-pv="img" aria-pressed="false" id="sh-pvi">그래프 사진</button></div><span id="sh-n" class="mut"></span></div><pre class="code shpre" id="sh-pre"></pre><div class="shimg" id="sh-imgw" hidden><img id="sh-img" alt="공유할 그래프 사진 미리 보기"></div></div>
       <p id="sh-msg" class="hint" aria-live="polite"></p>
     </div>
     <div class="ed-f shf"><button class="btn pri" data-act="shtext">카톡 글로 보내기</button><button class="btn" data-act="shimg">그래프 사진으로</button><button class="btn" data-act="shxl">엑셀 파일로</button></div>
@@ -444,7 +444,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.6.0';
+const APP_VERSION='1.6.1';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1128,16 +1128,17 @@ function rShare(){
   F('sh').querySelectorAll('[name=sh-v]').forEach(i=>i.checked=i.value?SH.vs.includes(i.value):!SH.vs.length);
   const sch=SH.k==='sched';
   F('sh').querySelectorAll('[data-shk]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.shk===SH.k)));
-  F('sh-cks').hidden=sch;F('sh-pvs').hidden=sch;F('sh').querySelector('[data-act=shimg]').hidden=sch;
+  F('sh-cks').hidden=sch;F('sh-pvi').textContent=sch?'일정 사진':'그래프 사진';F('sh').querySelector('[data-act=shimg]').textContent=sch?'일정 사진으로':'그래프 사진으로';
+  const imOk=()=>sch?d.rows.length>0:chartOk();
   const d=shData(),none=!d.rows.length&&!d.keys.length;
   F('sh-pre').textContent=shText(d);
-  const img=!sch&&SH.pv==='img';
+  const img=SH.pv==='img';
   F('sh').querySelectorAll('[data-pv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pv===SH.pv)));
   F('sh-pre').hidden=img;F('sh-imgw').hidden=!img;
   F('sh-n').textContent=img?'':sch?`남은 블록 ${d.rows.length}건`:`블록 ${d.rows.length}건`;
-  F('sh').querySelectorAll('.ed-f .btn').forEach(b=>b.disabled=b.dataset.act==='shimg'?!chartOk():none);
-  F('sh-msg').textContent=sch?'':!chartOk()?'소조는 계산에서 빠져서 그래프 사진을 만들 수 없어요. 글이나 엑셀로 보내 주세요.':img&&d.q?'그래프 사진에는 호선·블록 검색이 적용되지 않아요. 그 달 전체 숫자로 그려요.':'';
-  if(img&&chartOk()){const k=++SH.pk;clearTimeout(SH.pt);SH.pt=setTimeout(async()=>{try{const c=await shCanvas(shData());if(k!==SH.pk)return;const u=c.toDataURL('image/png');F('sh-img').src=u}catch(e){}},120)}
+  F('sh').querySelectorAll('.ed-f .btn').forEach(b=>b.disabled=b.dataset.act==='shimg'?!imOk():none);
+  F('sh-msg').textContent=sch?(img&&!d.rows.length?'남은 블록이 없어서 일정 사진을 만들 수 없어요.':''):!chartOk()?'소조는 계산에서 빠져서 그래프 사진을 만들 수 없어요. 글이나 엑셀로 보내 주세요.':img&&d.q?'그래프 사진에는 호선·블록 검색이 적용되지 않아요. 그 달 전체 숫자로 그려요.':'';
+  if(img&&imOk()){const k=++SH.pk;clearTimeout(SH.pt);SH.pt=setTimeout(async()=>{try{const c=await shCanvas(shData());if(k!==SH.pk)return;const u=c.toDataURL('image/png');F('sh-img').src=u}catch(e){}},120)}
 }
 function saveBlob(blob,name){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
 // 공유창이 안 되면 파일로 저장해요. 저장 파일 이름은 기기마다 한글이 깨질 수 있어서 영문으로 해요
@@ -1162,9 +1163,9 @@ async function shSend(kind){
       if(navigator.share){try{await navigator.share({text:t});msg.textContent='';return}catch(e){if(e&&e.name==='AbortError')return}}
       await copyText(t);msg.textContent='글을 복사했어요. 카톡 채팅방에 붙여 넣어 주세요.';toast('글을 복사했어요. 카톡에 붙여 넣어 주세요');
     }else if(kind==='img'){
-      msg.textContent='그래프 사진 만드는 중…';
-      if(d.sched||!chartOk())return;const blob=await shImage(d),r=await shareFile(new File([blob],fn+'_그래프.png',{type:'image/png'}),an+'_chart.png');
-      msg.textContent=r==='saved'?`그래프 사진(${an}_chart.png)을 저장했어요. 카톡 채팅방에서 + → 앨범에서 골라 보내 주세요.`:'';
+      const nm=d.sched?'일정 사진':'그래프 사진',pn=an+(d.sched?'.png':'_chart.png');msg.textContent=nm+' 만드는 중…';
+      if(d.sched?!d.rows.length:!chartOk())return;const blob=await shImage(d),r=await shareFile(new File([blob],fn+(d.sched?'':'_그래프')+'.png',{type:'image/png'}),pn);
+      msg.textContent=r==='saved'?`${nm}(${pn})을 저장했어요. 카톡 채팅방에서 + → 앨범에서 골라 보내 주세요.`:'';
     }else{
       msg.textContent='엑셀 파일 만드는 중…';
       const X=await loadX(),wb=X.utils.book_new();
@@ -1180,6 +1181,7 @@ async function shSend(kind){
 // 협력사를 고르면 그 협력사 숫자만 넣고 다른 협력사는 넣지 않아요
 const chartOk=()=>!!shAgg();
 async function shCanvas(d){
+  if(d.sched)return schCanvas(d);
   const one=shOne(),sel=shSel(),multi=SH.vs.length&&sel.length>1,v=one&&VEN.includes(one)?one:sel.length===1?sel[0]:'전체',FAM='"Noto Sans KR",system-ui,sans-serif',NUM='"Sofia Sans Condensed","Noto Sans KR",system-ui,sans-serif';
   const C={bg:'#fff',ink:'#111',mut:'#625b56',line:'#e3ddd8',soft:'#f4f1ee',acc:'#ff4a1c',bar:'#8a817b',bad:'#a3121a',go:'#0f5e36',spb:'#fff0c2',sp:'#6b4800'};
   const Y=yearCalc(d.y,SH.vs.length?shIn:null),cur=Y.months[d.m-1],prev=d.m>1?Y.months[d.m-2]:null,o=cur.s[v],po=prev&&prev.has?prev.s[v]:null;
@@ -1240,6 +1242,40 @@ async function shCanvas(d){
   // 바닥글
   f(400,10.5);tx('평균 불량률: 계측한 블록 불량률의 평균 · 불합격률: 불합격 ÷ 대상 블록',P,y+8,'left',C.mut);
   tx('막대가 없는 달은 기록이나 계측이 없는 달이에요 · 정도지표 관리',P,y+24,'left',C.mut);y+=40;
+  const o2=document.createElement('canvas');o2.width=W*S3;o2.height=Math.ceil(y*S3);o2.getContext('2d').drawImage(c,0,0);
+  return o2;
+}
+// 검사 일정 사진 (협력사 전달용): 날짜별로 묶은 남은 블록 목록, 밝은 바탕
+async function schCanvas(d){
+  const FAM='"Noto Sans KR",system-ui,sans-serif',one=shOne();
+  const C={bg:'#fff',ink:'#111',mut:'#625b56',line:'#e3ddd8',soft:'#f4f1ee',acc:'#ff4a1c',bad:'#a3121a',badb:'#fde8e6',go:'#0f5e36',gob:'#e2f2e8',spb:'#fff0c2',sp:'#6b4800'};
+  try{const t=schText(d)+'오늘내일지남진행중예정이월계측날짜미정협력사업데이트기준남은블록건완료제외'+VEN5.join('');await Promise.all(['400','500','700','800'].map(w=>document.fonts.load(`${w} 16px "Noto Sans KR"`,t)))}catch(e){}
+  const W=480,P=24,cw=W-2*P,S3=3,H=200+d.groups.length*44+d.rows.length*40,c=document.createElement('canvas');c.width=W*S3;c.height=H*S3;
+  const x=c.getContext('2d');x.scale(S3,S3);x.fillStyle=C.bg;x.fillRect(0,0,W,H);
+  const f=(w,z)=>{x.font=`${w} ${z}px ${FAM}`},tx=(t,X,Y0,al,col)=>{x.textAlign=al||'left';x.fillStyle=col||C.ink;x.fillText(t,X,Y0);return x.measureText(t).width};
+  const rect=(X,Y0,w,h,col)=>{x.fillStyle=col;x.fillRect(X,Y0,w,h)};
+  const pill=(t,X,Y0,bg,fg,al)=>{f(700,12);const w=x.measureText(t).width+16,L=al==='right'?X-w:X;x.fillStyle=bg;x.beginPath();x.roundRect?x.roundRect(L,Y0,w,22,11):x.rect(L,Y0,w,22);x.fill();tx(t,L+8,Y0+15.5,'left',fg);return w};
+  let y=P;
+  {const t=d.title.replace(/^\d{4}년 /,`${d.y}년 `);let z=22;f(800,z);while(z>15&&x.measureText(t).width>cw){z--;f(800,z)}tx(t,P,y+22)}
+  rect(P,y+32,40,4,C.acc);y+=46;
+  f(400,12);tx(d.sub,P,y+12,'left',C.mut);y+=20;
+  if(d.q){tx(`호선·블록: ${d.q}`,P,y+12,'left',C.mut);y+=20}
+  y+=8;
+  d.groups.forEach(g=>{
+    y+=8;rect(P,y,cw,1.5,C.ink);y+=6;
+    f(800,16);const lw=tx(g.lab,P,y+22);
+    if(g.rel)pill(g.rel,P+lw+10,y+6,g.cls==='late'?C.badb:g.cls==='today'?C.acc:C.soft,g.cls==='late'?C.bad:g.cls==='today'?'#fff':C.mut);
+    y+=34;
+    g.items.forEach((r,i)=>{
+      if(i)rect(P,y,cw,1,C.line);
+      f(800,15);const hw=tx(r.hull||'',P,y+25);f(500,15);tx(r.blk||'',P+hw+6,y+25,'left',C.mut);
+      const ex=[];if(!one)ex.push(r.ven||'협력사 미정');if(r.conf)ex.push('계측 '+dshort(r.conf,r.y,r.m,1));if(isCarry(r))ex.push('이월');
+      f(500,13);tx(ex.join(' · '),P+150,y+25,'left',C.mut);
+      if(r.st){const go=r.st==='진행중';pill(r.st,W-P,y+9,go?C.gob:C.soft,go?C.go:C.mut,'right')}
+      y+=40});
+  });
+  y+=10;rect(P,y,cw,1.5,C.ink);y+=22;
+  f(400,10.5);tx('완료된 블록은 빼고 검사계획일(탑재는 인양일) 순으로 묶었어요 · 정도지표 관리',P,y,'left',C.mut);y+=18;
   const o2=document.createElement('canvas');o2.width=W*S3;o2.height=Math.ceil(y*S3);o2.getContext('2d').drawImage(c,0,0);
   return o2;
 }
