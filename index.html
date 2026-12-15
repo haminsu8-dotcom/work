@@ -286,7 +286,7 @@ body{margin:0}
     <button role="tab" data-t="set">설정</button>
   </nav>
 </header>
-<button id="sync" class="sync" data-act="goto" data-t="set" hidden><i></i><span id="sync-t"></span></button>
+<button id="sync" class="sync" data-act="syncbtn" hidden><i></i><span id="sync-t"></span></button>
 
 <main>
   <div id="v-board" class="view">
@@ -343,12 +343,17 @@ body{margin:0}
           <div class="gform"><input id="t-in" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHub 토큰"><button class="btn pri" data-act="token">저장</button></div>
         </div>
         <div id="a-tok-on" hidden><p><b>GitHub 연결됨</b> · <span id="a-repo"></span></p><div class="acts"><button class="btn dng" data-act="untoken" id="untok">토큰 지우기</button></div></div>
-        <p id="t-msg" class="mut" aria-live="polite"></p>
+        <p id="tok-msg" class="mut" aria-live="polite"></p>
         <div id="a-up" hidden>
           <hr>
           <p>정도지표관리 엑셀을 고르면 지금 데이터와 비교해서 달라진 블록만 보여 줘요. <b>모두에게 반영</b>을 누르면 1~2분 뒤 모든 사람 앱에 보여요.</p>
           <label class="file pri"><input id="x-in" type="file" accept=".xlsx,.xlsm"><span>엑셀 파일 고르기</span></label>
           <div id="x-prev" aria-live="polite"></div>
+          <hr>
+          <h3 class="dh">PC 자동 반영</h3>
+          <p>엑셀 파일을 한 번 기억시키면, 이 PC에서 앱이 켜져 있는 동안 1분마다 확인해서 저장된 내용이 바뀌면 알아서 모두에게 반영해요. 앱이 꺼져 있었다면 다음에 열 때 바로 확인해요.</p>
+          <div id="w-box"></div>
+          <p id="w-msg" class="mut" aria-live="polite"></p>
         </div>
       </details>
       <hr>
@@ -366,7 +371,7 @@ body{margin:0}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.1.0';
+const APP_VERSION='1.2.0';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -573,7 +578,7 @@ async function ghRead(p){const f=await gh(`contents/${p}?ref=main`);if(!f)return
 async function ghWrite(p,obj,msg,sha){return gh(`contents/${p}`,{method:'PUT',body:JSON.stringify({message:msg,branch:'main',content:b64e(new TextEncoder().encode(JSON.stringify(obj))),...(sha?{sha}:{})})})}
 const ghErr=e=>e&&e.code==='gh'?(e.status===401?'토큰이 맞지 않거나 기간이 끝났어요. 토큰을 다시 만들어 넣어 주세요.':e.status===403?'이 토큰에는 저장소에 쓸 권한이 없어요. Contents를 Read and write로 만든 토큰인지 확인해 주세요.':e.status===409||e.status===422?'다른 곳에서 먼저 바뀌었어요. 한 번 더 눌러 주세요.':`GitHub에서 거절했어요 (${e.status}).`):'GitHub에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';
 async function saveToken(){
-  const v=F('t-in').value.trim(),msg=F('t-msg');
+  const v=F('t-in').value.trim(),msg=F('tok-msg');
   if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)){msg.textContent='github_pat_로 시작하는 토큰을 그대로 붙여 넣어 주세요.';return}
   msg.textContent='토큰 확인 중…';const keepTok=S.token;S.token=v;
   try{const r=await gh('',{must:true});if(!r||!r.permissions||!r.permissions.push)throw{code:'gh',status:403};LS.set('jd-gh',v);F('t-in').value='';msg.textContent='저장했어요. 이제 엑셀을 올릴 수 있어요.';rSet()}
@@ -581,25 +586,98 @@ async function saveToken(){
 }
 function clearToken(){
   if(!S.tokArm){S.tokArm=true;F('untok').textContent='한 번 더 누르면 지워요';clearTimeout(S.tokT);S.tokT=setTimeout(()=>{S.tokArm=false;F('untok').textContent='토큰 지우기'},4000);return}
-  S.tokArm=false;S.token='';LS.del('jd-gh');F('t-msg').textContent='토큰을 지웠어요.';rSet();
+  S.tokArm=false;S.token='';LS.del('jd-gh');F('tok-msg').textContent='토큰을 지웠어요.';rSet();
+}
+async function publishData(y,recs,name){
+  const at=Date.now();
+  const file={v:1,year:y,at,enc:await lock({source:name,recs},S.pass)};
+  const cur=await ghRead(`data/${y}.json`);
+  await ghWrite(`data/${y}.json`,file,`${y}년 데이터 업데이트 (${name})`,cur.sha);
+  const ix=await ghRead('data/index.json'),idx=ix.json&&ix.json.years?ix.json:{v:1,years:{}};
+  idx.years[y]={at,n:recs.length,enc:true};
+  await ghWrite('data/index.json',idx,`${y}년 데이터 목록 갱신`,ix.sha);
+  S.data[y]={at,source:name,recs:recs.map(nz)};saveData();rebuild();
+  S.index=S.index||{years:{}};S.index.years[y]={at,n:recs.length,enc:true};LS.set('jd-index',S.index);S.noData=false;S.st[y]={state:'ok'};
 }
 async function publish(){
   const I=S.imp;if(!I||S.busy||!S.token)return;
   if(!S.pass){F('x-prev').insertAdjacentHTML('beforeend','<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>');return}
   S.busy=true;I.stage='prog';rImp();
-  try{
-    const y=I.y,at=Date.now(),recs=I.recs;
-    const file={v:1,year:y,at,enc:await lock({source:I.name,recs},S.pass)};
-    const cur=await ghRead(`data/${y}.json`);
-    await ghWrite(`data/${y}.json`,file,`${y}년 데이터 업데이트 (${I.name})`,cur.sha);
-    const ix=await ghRead('data/index.json'),idx=ix.json&&ix.json.years?ix.json:{v:1,years:{}};
-    idx.years[y]={at,n:recs.length,enc:true};
-    await ghWrite('data/index.json',idx,`${y}년 데이터 목록 갱신`,ix.sha);
-    S.data[y]={at,source:I.name,recs:recs.map(nz)};saveData();rebuild();
-    S.index=S.index||{years:{}};S.index.years[y]={at,n:recs.length,enc:true};LS.set('jd-index',S.index);S.noData=false;S.st[y]={state:'ok'};
-    I.stage='done';S.y=y;defMonth();
-  }catch(e){I.stage='pick';I.err=ghErr(e)}
+  try{await publishData(I.y,I.recs,I.name);I.stage='done';S.y=I.y;defMonth()}
+  catch(e){I.stage='pick';I.err=ghErr(e)}
   S.busy=false;render();rImp();
+}
+
+/* ---------- PC 자동 반영 (크롬·엣지 PC) ---------- */
+const CAN_WATCH='showOpenFilePicker' in window;
+const IDB={
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('jd-fs',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})},
+  async run(mode,fn){const db=await IDB.open();return new Promise((res,rej)=>{const t=db.transaction('h',mode),q=fn(t.objectStore('h'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})},
+  get(k){return IDB.run('readonly',st=>st.get(k))},set(k,v){return IDB.run('readwrite',st=>st.put(v,k))},del(k){return IDB.run('readwrite',st=>st.delete(k))}
+};
+const saveAuto=()=>{const A=S.auto;if(A)LS.set('jd-auto',{name:A.name,year:A.year,lastMod:A.lastMod||0,lastCheck:A.lastCheck||0,lastPub:A.lastPub||0,res:A.res||null})};
+async function autoPick(){
+  if(!S.token||!S.pass){F('w-msg').textContent='먼저 위에서 토큰과 팀 비밀번호를 저장해 주세요.';return}
+  let h;try{[h]=await window.showOpenFilePicker({multiple:false,types:[{description:'엑셀 파일',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx'],'application/vnd.ms-excel.sheet.macroEnabled.12':['.xlsm']}}]})}catch(e){return}
+  if(!h)return;
+  const ym=/20\d\d/.exec(h.name);
+  S.auto={handle:h,name:h.name.slice(0,120),year:ym?+ym[0]:S.y,lastMod:0,state:'ok'};
+  try{await IDB.set('xlsx',h)}catch(e){}
+  F('w-msg').textContent='';saveAuto();rAuto();autoCheck(true);
+}
+async function autoPerm(){
+  const A=S.auto;if(!A||!A.handle)return;
+  try{const p=await A.handle.requestPermission({mode:'read'});if(p==='granted'){A.state='ok';A.paused=false;rAuto();rStatus();autoCheck(false)}}catch(e){}
+}
+async function autoOff(){
+  if(!S.wArm){S.wArm=true;rAuto();clearTimeout(S.wT);S.wT=setTimeout(()=>{S.wArm=false;rAuto()},4000);return}
+  S.wArm=false;S.auto=null;LS.del('jd-auto');try{await IDB.del('xlsx')}catch(e){}
+  toast('엑셀 자동 반영을 껐어요');rAuto();rStatus();
+}
+async function autoCheck(force){
+  const A=S.auto;if(!A||!A.handle||A.checking||S.busy)return;
+  if(A.state==='perm'||(A.paused&&!force))return;
+  if(!S.token||!S.pass){A.state='err';A.msg='토큰과 팀 비밀번호를 먼저 저장해 주세요.';rAuto();rStatus();return}
+  A.checking=true;S.busy=true;
+  try{
+    const f=await A.handle.getFile();A.lastCheck=Date.now();
+    if(!force&&A.state==='hold'&&A.pending&&f.lastModified===A.pending.lastMod)return;
+    if(!force&&f.lastModified===A.lastMod){if(A.state==='err')A.state='ok';return}
+    const X=await loadX(),raw=parseWb(X,await f.arrayBuffer());
+    if(!raw.length)throw{code:'empty'};
+    const y=A.year,recs=raw.map(r=>finalize(r,y));
+    S.busy=false;await fetchAll(true);S.busy=true;
+    const cur=S.data[y]?S.data[y].recs:[],P=diff(cur,recs);
+    if(!P.n){A.lastMod=f.lastModified;A.state='ok';A.msg='';A.plan=null;return}
+    if(P.del.length>5&&P.del.length>cur.length*0.2&&!A.allowOnce){
+      A.state='hold';A.plan=P;A.pending={recs,lastMod:f.lastModified};
+      toast('엑셀에서 블록이 많이 빠져서 자동 반영을 멈췄어요. 설정에서 확인해 주세요.');return;
+    }
+    A.allowOnce=false;
+    await publishData(y,recs,f.name||A.name);
+    A.lastMod=f.lastModified;A.lastPub=Date.now();A.res={a:P.add.length,c:P.chg.length,d:P.del.length};A.state='ok';A.msg='';A.plan=null;A.pending=null;
+    toast(`엑셀 변경을 모두에게 반영했어요 (새 ${P.add.length} · 바뀜 ${P.chg.length} · 빠짐 ${P.del.length})`);
+  }catch(e){
+    const n=e&&e.name;
+    if(n==='NotAllowedError'||n==='SecurityError'){A.state='perm'}
+    else if(n==='NotFoundError'){A.state='err';A.paused=true;A.msg='엑셀 파일을 찾을 수 없어요. 옮기거나 이름을 바꿨다면 다시 기억시켜 주세요.'}
+    else if(n==='NotReadableError'){A.state='err';A.msg='엑셀 파일을 읽지 못했어요. 1분 뒤 다시 확인해요.'}
+    else if(e&&e.code==='empty'){A.state='err';A.msg='이 파일에서 1월~12월 시트의 블록 행을 찾지 못했어요.'}
+    else if(e&&e.code==='gh'){A.state='err';A.msg=ghErr(e);if(e.status===401||e.status===403)A.paused=true}
+    else{A.state='err';A.msg='확인하지 못했어요. 1분 뒤 다시 해요.'}
+  }finally{A.checking=false;S.busy=false;saveAuto();render()}
+}
+async function autoApplyHold(){
+  const A=S.auto;if(!A||A.state!=='hold')return;
+  A.allowOnce=true;A.lastMod=-1;autoCheck(true);
+}
+function rAuto(){
+  const box=F('w-box');if(!box)return;
+  if(!CAN_WATCH){box.innerHTML='<p class="mut">이 기능은 PC의 크롬이나 엣지에서만 돼요. 폰에서는 위의 <b>엑셀 파일 고르기</b>를 써 주세요.</p>';return}
+  const A=S.auto;
+  if(!A){box.innerHTML='<div class="acts"><button class="btn pri" data-act="wpick">엑셀 파일 기억시키기</button></div>';return}
+  const st=A.checking?'확인 중…':A.state==='perm'?'크롬이 파일 확인 허용을 다시 물어봐요. 아래 버튼을 눌러 허용해 주세요.':A.state==='hold'?'빠지는 블록이 많아서 자동 반영을 멈췄어요. 엑셀에서 지운 게 맞으면 반영하기를 눌러 주세요.':A.state==='err'?A.msg:`${A.lastCheck?hm(A.lastCheck)+' 확인':'곧 확인해요'}${A.lastPub?` · 마지막 반영 ${hm(A.lastPub)}`+(A.res?` (새 ${A.res.a} · 바뀜 ${A.res.c} · 빠짐 ${A.res.d})`:''):''}`;
+  box.innerHTML=`<div class="imp"><p><b>자동 반영 켜짐</b> · ${esc(A.name)}</p><label>넣을 연도 <select id="w-year">${years().map(y=>`<option value="${y}"${y===A.year?' selected':''}>${y}년</option>`).join('')}</select></label><p class="${A.state==='err'||A.state==='hold'||A.state==='perm'?'err':'mut'}">${esc(st)}</p>${A.state==='hold'&&A.plan?planHTML(A.plan):''}<div class="acts">${A.state==='perm'?'<button class="btn pri" data-act="wperm">파일 확인 허용</button>':''}${A.state==='hold'?'<button class="btn pri" data-act="whold">반영하기</button>':''}<button class="btn" data-act="wnow"${A.checking?' disabled':''}>지금 확인</button><button class="btn dng" data-act="woff">${S.wArm?'한 번 더 누르면 꺼요':'끄기'}</button></div></div>`;
 }
 
 /* ---------- render ---------- */
@@ -613,12 +691,14 @@ function statusText(y){
   if(st.state==='pass')return st.msg+' 설정에서 넣어 주세요.';
   if(st.state==='err')return st.msg;
   if(S.offline)return d?`인터넷이 안 돼서 저장된 내용을 보여 줘요 (${hm(d.at)} 기준)`:'인터넷 연결을 확인해 주세요.';
-  return d?`${hm(d.at)} 업데이트된 데이터`:'';
+  const A=S.auto,w=A?(A.state==='perm'?' · 엑셀 자동 반영: 눌러서 파일 확인 허용':A.state==='hold'?' · 엑셀 자동 반영 멈춤 (확인 필요)':' · 엑셀 자동 반영 중'):'';
+  if(A&&A.state==='perm')return`엑셀 자동 반영: 눌러서 파일 확인 허용${d?` · ${hm(d.at)} 업데이트된 데이터`:''}`;
+  return d?`${hm(d.at)} 업데이트된 데이터${w}`:w.slice(3);
 }
 function rStatus(){
   const b=F('sync'),t=statusText(S.y);
   if(!t){b.hidden=true;return}
-  const st=(S.st[S.y]||{}).state;b.hidden=false;b.className='sync'+(st==='busy'?' busy':st==='err'||st==='pass'||S.offline?' err':'');
+  const st=(S.st[S.y]||{}).state,as=S.auto&&S.auto.state;b.hidden=false;b.className='sync'+(st==='busy'?' busy':st==='err'||st==='pass'||S.offline||as==='perm'||as==='hold'||as==='err'?' err':'');
   F('sync-t').textContent=t;
 }
 function rTop(){
@@ -729,7 +809,7 @@ function rSet(){
   const ix=(S.index&&S.index.years)||{},ys=Object.keys(ix).map(Number).sort((a,b)=>a-b);
   F('d-list').innerHTML=ys.length?ys.map(y=>{const st=S.st[y]||{},d=S.data[y];return `<div class="imp"><p><b>${y}년</b> · 블록 ${ix[y].n}건 · ${hm(ix[y].at)} 업데이트</p><p class="${st.state==='err'||st.state==='pass'?'err':'mut'}">${st.state==='pass'?esc(st.msg):st.state==='err'?esc(st.msg):st.state==='busy'?'받는 중…':d?`이 기기에 저장됨${d.source?' · '+esc(d.source):''}`:''}</p></div>`}).join(''):`<p class="mut">${S.offline?'인터넷 연결을 확인해 주세요.':'아직 올라온 데이터가 없어요.'}</p>`;
   F('p-in').placeholder=S.pass?'저장돼 있어요 · 바꾸려면 새로 넣기':'팀 비밀번호';
-  F('a-tok-off').hidden=!!S.token;F('a-tok-on').hidden=!S.token;F('a-repo').textContent=`${REPO.owner}/${REPO.repo}`;F('a-up').hidden=!S.token;
+  rAuto();F('a-tok-off').hidden=!!S.token;F('a-tok-on').hidden=!S.token;F('a-repo').textContent=`${REPO.owner}/${REPO.repo}`;F('a-up').hidden=!S.token;
   F('x-out').textContent=`${S.y}년 엑셀 받기`;F('x-out').disabled=!yrRows(S.y).length;
   const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
   F('a-info').textContent=`버전 ${APP_VERSION}${sa?' · 홈 화면 앱으로 실행 중':''}`;
@@ -825,6 +905,12 @@ function act(a,el){
   if(a==='untoken')return clearToken();
   if(a==='publish')return publish();
   if(a==='impno'){S.imp=null;return rImp()}
+  if(a==='syncbtn')return S.auto&&S.auto.state==='perm'?autoPerm():setTab('set');
+  if(a==='wpick')return autoPick();
+  if(a==='wperm')return autoPerm();
+  if(a==='wnow'){if(S.auto){S.auto.paused=false;if(S.auto.state==='err')S.auto.state='ok'}return autoCheck(true)}
+  if(a==='woff')return autoOff();
+  if(a==='whold')return autoApplyHold();
   if(a==='xout')return exportX();
   if(a==='install'&&S.bip){S.bip.prompt();S.bip.userChoice.finally(()=>{S.bip=null;rSet()})}
 }
@@ -840,6 +926,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='yr'){S.y=+e.target.value;defMonth();S.chipKey='';render()}
   else if(e.target.id==='fst'){S.stf=e.target.value;rList()}
   else if(e.target.id==='x-year'&&S.imp&&S.imp.stage==='pick'){S.imp.y=+e.target.value;S.imp.recs=S.imp.raw.map(r=>finalize(r,S.imp.y));S.imp.err='';rImp()}
+  else if(e.target.id==='w-year'&&S.auto){S.auto.year=+e.target.value;S.auto.lastMod=0;saveAuto();autoCheck(true)}
   else if(e.target.id==='x-in'){const f=e.target.files&&e.target.files[0];e.target.value='';pickFile(f)}
 });
 F('q').addEventListener('input',e=>{S.q=e.target.value;rList()});
@@ -850,6 +937,8 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.bip=e;if(
 window.addEventListener('appinstalled',()=>{S.bip=null;toast('홈 화면에 설치했어요');if(S.tab==='set')rSet()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch>6e4)fetchAll('auto')});
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch>27e4)fetchAll('auto')},6e4);
+setInterval(()=>{if(S.auto)autoCheck(false)},6e4);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.auto)autoCheck(false)});
 
 /* ---------- boot ---------- */
 (()=>{
@@ -862,7 +951,17 @@ setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch
   rebuild();if(S.rows.length){S.init=true;pickYear()}
   render();
   const pv=LS.get('jd-ver',null);if(pv&&pv!==APP_VERSION)setTimeout(()=>toast(`업데이트가 되었습니다 (버전 ${APP_VERSION})`),500);LS.set('jd-ver',APP_VERSION);
-  fetchAll(true);
+  fetchAll(true).then(async()=>{
+    if(!CAN_WATCH)return;
+    let h=null;try{h=await IDB.get('xlsx')}catch(e){}
+    if(!h||typeof h.getFile!=='function')return;
+    const m=LS.get('jd-auto',{})||{};
+    S.auto={handle:h,name:str(m.name||h.name),year:+m.year||S.y,lastMod:+m.lastMod||0,lastCheck:+m.lastCheck||0,lastPub:+m.lastPub||0,res:m.res||null,state:'ok'};
+    let p='prompt';try{p=await h.queryPermission({mode:'read'})}catch(e){}
+    if(p!=='granted')S.auto.state='perm';
+    rStatus();if(S.tab==='set')rAuto();
+    if(p==='granted')autoCheck(false);
+  });
   if('serviceWorker' in navigator&&location.protocol!=='file:'){
     const had=!!navigator.serviceWorker.controller;let re=false;
     navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!re){re=true;location.reload()}});
