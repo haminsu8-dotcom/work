@@ -389,6 +389,7 @@ button.vrow.all{padding-top:14px}
           <hr>
           <p>정도지표관리 엑셀을 고르면 지금 데이터와 비교해서 달라진 블록만 보여 줘요. <b>모두에게 반영</b>을 누르면 1~2분 뒤 모든 사람 앱에 보여요.</p>
           <label class="file pri"><input id="x-in" type="file" accept=".xlsx,.xlsm"><span>엑셀 파일 고르기</span></label>
+          <p class="mut">폰 Gmail로 받은 엑셀은 첨부파일을 길게 누르고 <b>공유 → 정도지표</b>를 누르면 바로 여기로 와요. (앱을 홈 화면에 설치했을 때)</p>
           <div id="x-prev" aria-live="polite"></div>
           <hr>
           <h3 class="dh">PC 자동 반영</h3>
@@ -446,7 +447,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.6.3';
+const APP_VERSION='1.7.0';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1476,10 +1477,25 @@ setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-S.lastFetch
 setInterval(()=>{if(S.auto)autoCheck(false)},6e4);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&S.auto)autoCheck(false)});
 
+/* ---------- 공유 메뉴로 받은 엑셀 (Gmail 첨부파일 → 공유 → 정도지표) ---------- */
+async function takeShared(){
+  let res=null;try{const c=await caches.open('share-inbox');res=await c.match('shared-file');if(res)await c.delete('shared-file')}catch(e){}
+  setTab('set');const ad=F('admin');
+  if(!res){toast('공유한 파일을 받지 못했어요. 다시 공유해 주세요.');return}
+  let name='';try{name=decodeURIComponent(res.headers.get('x-name')||'')}catch(e){}
+  const blob=await res.blob(),f=new File([blob],name||'공유받은 엑셀.xlsx',{type:blob.type});
+  if(!S.token){ad.open=true;F('tok-msg').textContent='공유받은 엑셀은 관리자(GitHub 토큰을 넣은 기기)만 반영할 수 있어요. 이 기기에 토큰을 넣고 다시 공유해 주세요.';toast('관리자 기기에서만 반영할 수 있어요');return}
+  ad.open=true;
+  if(name&&!/\.xls[xm]?$/i.test(name)){S.imp={stage:'bad',err:`엑셀 파일(.xlsx)만 반영할 수 있어요. 받은 파일: ${name.slice(0,80)}`};rImp()}
+  else await pickFile(f);
+  setTimeout(()=>{const el=F('x-prev');if(el)el.scrollIntoView({block:'center'})},80);
+}
+
 /* ---------- boot ---------- */
 (()=>{
   const p=LS.get('jd-prefs',{});if(p&&p.metric==='fail')S.metric='fail';if(p&&p.grp===true)S.grp=true;if(p&&TABS.includes(p.tab))S.tab=p.tab;
   const h=location.hash.slice(1);if(TABS.includes(h))S.tab=h;
+  const shared=/[?&]shared=1/.test(location.search);if(shared){S.tab='set';try{history.replaceState(null,'',location.pathname+'#set')}catch(e){}}
   LS.del('jd-src');LS.del('jd-data');
   S.pass=str(LS.get('jd-pass',''));S.token=str(LS.get('jd-gh',''));
   const ix=LS.get('jd-index',null);if(ix&&ix.years&&typeof ix.years==='object')S.index=ix;
@@ -1488,6 +1504,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   render();
   const pv=LS.get('jd-ver',null);if(pv&&pv!==APP_VERSION)setTimeout(()=>toast(`업데이트가 되었습니다 (버전 ${APP_VERSION})`),500);LS.set('jd-ver',APP_VERSION);
   fetchAll(true).then(async()=>{
+    if(shared)takeShared();
     if(!CAN_WATCH)return;
     let h=null;try{h=await IDB.get('xlsx')}catch(e){}
     if(!h||typeof h.getFile!=='function')return;
