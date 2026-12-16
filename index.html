@@ -55,7 +55,7 @@ h2{font-size:clamp(20px,2.4vw,26px)}
 .hrow{display:flex;align-items:center;gap:10px;min-height:54px;padding-left:var(--gl);padding-right:var(--gr)}
 .brand{flex:1;display:flex;align-items:center;gap:10px}
 .logo{font:800 19px/1.1 "Noto Sans KR",var(--body);white-space:nowrap}
-.brand select{min-height:40px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px}
+.brand select{min-height:44px;font-weight:700;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);padding:0 8px}
 .tabs{display:flex;padding-left:var(--gl);padding-right:var(--gr);overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:1 0 auto;min-height:46px;padding:0 14px;background:none;border:0;border-bottom:4px solid transparent;font-weight:700;color:var(--mut);white-space:nowrap}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
@@ -83,7 +83,7 @@ h2{font-size:clamp(20px,2.4vw,26px)}
 .caprow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:26px}
 .cap{font-weight:700}
 .seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
-.seg button{min-height:40px;padding:0 14px;border:0;background:var(--bg);font-weight:700;white-space:nowrap}
+.seg button{min-height:44px;min-width:48px;padding:0 14px;border:0;background:var(--bg);font-weight:700;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .chart{display:flex;height:clamp(210px,30vw,330px);margin-top:12px;margin-right:calc(-1*var(--gr))}
 @media(min-width:720px){.chart{margin-right:0}}
@@ -215,7 +215,7 @@ select{min-height:46px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
 .dh.warn{color:var(--bad-ink)}
 .dl{list-style:none;padding:0;margin:6px 0 0}
 .dl li{padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.45}
-.sync{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:9px var(--gr) 9px var(--gl);border:0;border-bottom:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:700;color:var(--mut);text-align:left}
+.sync{display:flex;align-items:center;gap:8px;width:100%;margin:0;padding:9px var(--gr) 9px var(--gl);min-height:44px;border:0;border-bottom:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:700;color:var(--mut);text-align:left}
 .sync i{width:9px;height:9px;border-radius:50%;background:var(--go-ink);flex:none}
 .sync.busy i{background:var(--sp-ink)}
 .sync.err{color:var(--bad-ink)}.sync.err i{background:var(--bad-ink)}
@@ -263,7 +263,7 @@ legend{font-weight:700;font-size:14px;padding:0;margin-bottom:6px}
 .ferr{margin:0;color:var(--bad-ink);font-weight:700}
 .ferr:empty{display:none}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:10px;max-width:calc(100% - 32px);padding:6px 6px 6px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 8px 28px rgba(0,0,0,.25)}
-.toast button{min-height:40px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font-weight:800;text-decoration:underline}
+.toast button{min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;color:inherit;font-weight:800;text-decoration:underline}
 @media(prefers-reduced-motion:no-preference){.col i,.vt i,.mini i{transition:height .25s ease,width .25s ease}}
 .rf{width:44px;height:44px;border:0;border-radius:50%;background:none;font:700 22px/1 var(--body);color:var(--ink);flex:none}
 .rf:hover{background:var(--soft)}
@@ -299,8 +299,10 @@ button.vrow.all{padding-top:14px}
 .shk{display:flex}.shk button{flex:1 1 0;min-height:44px}
 @media(max-width:520px){.shf .btn.pri{flex-basis:100%}}
 .c-eb{margin-left:auto}
+/* 가로로 눕힌 폰처럼 화면 높이가 낮으면 창 전체가 스크롤되게 (위아래 고정 영역 때문에 내용 칸이 너무 좁아지지 않게) */
+@media(max-height:500px){.ed-p{display:block;overflow-y:auto;max-height:100vh;max-height:100dvh;border-radius:14px 14px 0 0}.ed-b{overflow:visible}}
 @media(min-width:880px){.c-eb{margin-left:0;justify-self:end}}
-.ebtn{min-height:40px;min-width:52px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-weight:800;font-size:14px}
+.ebtn{min-height:44px;min-width:52px;padding:0 12px;border:1.5px solid var(--ink);border-radius:8px;background:var(--bg);font-weight:800;font-size:14px}
 .ebtn:hover{background:var(--soft)}
 .chip.edt{background:var(--soft);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--acc)}
 .admbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:12px 14px;border-radius:12px;background:var(--soft)}
@@ -447,7 +449,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.7.0';
+const APP_VERSION='1.7.1';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1157,7 +1159,7 @@ function openShare(el){
   F('sh-v').innerHTML=['',...VEN5].map(v=>`<label class="opt"><input type="checkbox" name="sh-v" value="${v}"><span>${v||'전체'}</span></label>`).join('');
   F('sh-q').value=SH.q;F('sh-g').checked=SH.g;F('sh-s').checked=SH.s;F('sh-msg').textContent='';
   F('sh').hidden=false;document.body.classList.add('lock');rShare();
-  setTimeout(()=>F('sh').querySelector('[data-act=shtext]').focus(),30);
+  setTimeout(()=>{F('sh').querySelector('[data-act=shtext]').focus({preventScroll:true});F('sh').querySelector('.ed-p').scrollTop=0},30);
 }
 function closeShare(){if(F('sh').hidden)return;F('sh').hidden=true;document.body.classList.remove('lock');if(SH.from&&document.contains(SH.from))SH.from.focus()}
 function rShare(){
@@ -1341,7 +1343,7 @@ function openEdit(el){
   if(!r.st)F('e-st').insertAdjacentHTML('afterbegin','<label class="opt"><input type="radio" name="e-st" value="" checked><span>없음</span></label>');
   F('e-dk').checked=r.dk;F('e-reg').checked=r.reg;F('e-err').textContent='';F('e-rev').hidden=!(r.ed&&r.ed.length);
   F('e-save').disabled=false;F('e-save').textContent='저장 · 모두에게 반영';
-  F('ed').hidden=false;document.body.classList.add('lock');setTimeout(()=>F('e-rate').focus(),40);
+  F('ed').hidden=false;document.body.classList.add('lock');setTimeout(()=>{F('e-rate').focus({preventScroll:true});F('ed').querySelector('.ed-p').scrollTop=0},40);
 }
 function closeEdit(){if(F('ed').hidden)return;F('ed').hidden=true;document.body.classList.remove('lock');const f=S.ed&&S.ed.from;S.ed=null;if(f&&document.contains(f))f.focus()}
 function readEdit(){
