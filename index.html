@@ -1044,7 +1044,9 @@ const schDone=r=>r.st==='완료'||(r.rate!=null&&!!r.res);
 const schOpen=r=>!schDone(r)&&!!(r.hull||r.blk);
 // 오늘·이번 주·지연 (실제 오늘 날짜 기준, 불러온 모든 데이터에서)
 const pend=r=>{const p=pd(r.plan,r.y,r.m);return!p?null:p.d?new Date(p.y,p.m-1,p.d):new Date(p.y,p.m,0)};
-const isLate=r=>{if(!schOpen(r))return false;const e=pend(r);return!!e&&e<TODAY};
+// 이월 블록은 계측월(계측일)로 넘어간 거라, 기한도 그 계측월 말일(계측일이 있으면 그날)로 봐요
+const cend=r=>{const c=pd(r.conf,r.y,r.m);return!c?null:c.d?new Date(c.y,c.m-1,c.d):new Date(c.y,c.m,0)};
+const isLate=r=>{if(!schOpen(r))return false;const e=(isCarry(r)&&cend(r))||pend(r);return!!e&&e<TODAY};
 function schQuick(flt){
   const wk0=monday(TODAY),wk1=new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()+6),rows=xRows().filter(r=>schOpen(r)&&(!flt||flt(r)));
   const on=r=>{const d=pdate(r);return d};
