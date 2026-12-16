@@ -299,6 +299,23 @@ button.vrow.all{padding-top:14px}
 .shk{display:flex}.shk button{flex:1 1 0;min-height:44px}
 @media(max-width:520px){.shf .btn.pri{flex-basis:100%}}
 .c-eb{margin-left:auto}
+.sq{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sqb{display:grid;gap:2px;justify-items:start;min-height:76px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);text-align:left}
+.sqb small{font-size:14px;font-weight:700;color:var(--mut)}
+.sqb b{font:800 32px/1 var(--disp)}
+.sqb.late.has{border-color:var(--bad-ink)}.sqb.late.has b,.sqb.late.has small{color:var(--bad-ink)}
+.sqh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sqh h2{margin:0}
+.cgbar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;width:100%;min-height:48px;padding:10px 14px;border:0;border-radius:12px;background:var(--sp-bg);color:var(--sp-ink);text-align:left}
+.cgbar b{font-weight:800}.cgbar span{font-size:14px}.cgbar .go{margin-left:auto;font-weight:800;font-size:15px}
+.chip.chg{background:var(--sp-bg);color:var(--sp-ink)}
+.chip.late{background:var(--bad-bg);color:var(--bad-ink)}
+.svs{display:flex;margin-bottom:14px}.svs button{flex:1 1 0}
+.svs b{font-weight:800;margin-left:4px}
+.cgl{display:grid;gap:0}
+.cgi{display:grid;gap:2px;width:100%;min-height:48px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.cgi b{font-weight:800}.cgi span{font-size:14px;color:var(--mut)}
+.cgm{margin:14px 0 2px;font-weight:800;font-size:15px;border-bottom:2px solid var(--ink);padding-bottom:4px}
 /* 가로로 눕힌 폰처럼 화면 높이가 낮으면 창 전체가 스크롤되게 (위아래 고정 영역 때문에 내용 칸이 너무 좁아지지 않게) */
 @media(max-height:500px){.ed-p{display:block;overflow-y:auto;max-height:100vh;max-height:100dvh;border-radius:14px 14px 0 0}.ed-b{overflow:visible}}
 @media(min-width:880px){.c-eb{margin-left:0;justify-self:end}}
@@ -330,6 +347,7 @@ button.vrow.all{padding-top:14px}
 
 <main>
   <div id="v-board" class="view">
+    <section class="band sec" id="b-sch"><div class="in" id="b-sch-in"></div></section>
     <section class="band hero" id="b-hero"></section>
     <section class="band sec"><div class="in"><div><h2 id="b-vh"></h2><p class="hint" id="b-vhint">협력사를 누르면 그 협력사 블록만 볼 수 있어요.</p></div><div id="b-ven" class="vrows"></div></div></section>
     <section class="band sec"><div class="in"><h2 id="b-sh"></h2><div id="b-sm" class="sm"></div></div></section>
@@ -355,6 +373,7 @@ button.vrow.all{padding-top:14px}
 
   <div id="v-sched" class="view" hidden>
     <section class="band"><div class="in">
+      <div class="seg svs" id="s-sv" role="group" aria-label="일정 보기"></div>
       <div class="mchips" id="s-chips" aria-label="월 선택"></div>
       <div class="sech"><div class="sect"><h2 id="s-h"></h2><span id="s-cnt" class="mut"></span></div><button class="btn i" data-act="share"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>카톡 공유</button></div>
       <div class="vchips" id="s-ven" aria-label="협력사로 거르기"></div>
@@ -429,6 +448,14 @@ button.vrow.all{padding-top:14px}
     <div class="ed-f shf"><button class="btn pri" data-act="shtext">카톡 글로 보내기</button><button class="btn" data-act="shimg">그래프 사진으로</button><button class="btn" data-act="shxl">엑셀 파일로</button></div>
   </div>
 </div>
+<div id="cg" class="ed" role="dialog" aria-modal="true" aria-labelledby="cg-t" hidden>
+  <div class="ed-bg" data-act="cgclose"></div>
+  <div class="ed-p">
+    <div class="ed-h"><h3 id="cg-t">바뀐 블록</h3><button class="x" data-act="cgclose" aria-label="닫기">✕</button></div>
+    <div class="ed-b" id="cg-b"></div>
+    <div class="ed-f"><button class="btn pri" data-act="cgok">다 확인했어요</button><button class="btn" data-act="cgclose">닫기</button></div>
+  </div>
+</div>
 <div id="ed" class="ed" role="dialog" aria-modal="true" aria-labelledby="ed-t" hidden>
   <div class="ed-bg" data-act="edclose"></div>
   <form class="ed-p" id="ed-f" novalidate>
@@ -449,7 +476,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.7.1';
+const APP_VERSION='1.8.0';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -610,7 +637,40 @@ async function getJSON(url){
   return r.json();
 }
 function countChanges(old,nu){return diff(old,nu).n}
-function rebuild(){S.rows=Object.values(S.data).flatMap(d=>d.recs.map(r=>({...r,id:`${r.y}-${r.m}-${r.ord}`})))}
+function rebuild(){S.rows=Object.values(S.data).flatMap(d=>d.recs.map(r=>({...r,id:`${r.y}-${r.m}-${r.ord}`})));chgCalc()}
+/* 지난번 '다 확인했어요' 뒤 바뀐 블록 (이 기기 기준, 알림 없이 앱 안에서만 표시) */
+const CGF=['plan','conf','rate','res','st','ven','dk','reg'],cgL=f=>f==='ven'?'협력사':EDL[f];
+const cgSig=r=>CGF.map(f=>f==='dk'||f==='reg'?!!r[f]:r[f]==null?null:r[f]);
+function cgSnap(y){const o={};((S.data[y]&&S.data[y].recs)||[]).forEach(r=>{if(r.k)o[r.k]=cgSig(r)});return o}
+function cgAck(ys){const sn=LS.get('jd-seen',null)||{ys:{}};sn.ys=sn.ys||{};(ys||Object.keys(S.data)).forEach(y=>{sn.ys[y]=cgSnap(+y)});sn.at=Date.now();LS.set('jd-seen',sn);chgCalc()}
+function chgCalc(){
+  const sn=LS.get('jd-seen',null)||{ys:{}},ys=sn.ys||(sn.ys={}),C={by:new Map(),n:0,nNew:0,nChg:0,gone:[],at:+sn.at||Date.now()};let dirty=false;
+  for(const [y,d] of Object.entries(S.data)){
+    if(!ys[y]){ys[y]=cgSnap(+y);dirty=true;continue}
+    const old=ys[y],seen=new Set();
+    d.recs.forEach(r=>{if(!r.k)return;seen.add(r.k);const o=old[r.k],nw=cgSig(r);
+      if(!o){C.by.set(`${y}|${r.k}`,{t:'new',r});C.nNew++;return}
+      const df=[];CGF.forEach((f,i)=>{if(!same(o[i],nw[i]))df.push({f,a:o[i],b:nw[i]})});
+      if(df.length){C.by.set(`${y}|${r.k}`,{t:'chg',r,df});C.nChg++}});
+    Object.keys(old).forEach(k=>{if(!seen.has(k)){const [m,hull,rest]=k.split('|');C.gone.push({y:+y,m:+m,hull,blk:rest.replace(/#\d+$/,''),ven:old[k][5]})}});
+  }
+  if(dirty){if(!sn.at)sn.at=Date.now();LS.set('jd-seen',sn);C.at=sn.at}
+  C.n=C.nNew+C.nChg+C.gone.length;S.chg=C;
+}
+const cgOf=r=>S.chg&&r.k?S.chg.by.get(`${r.y}|${r.k}`):null;
+const cgV=(f,v,r)=>f==='plan'||f==='conf'?(v?dshort(v,r.y,r.m,1):'–'):f==='rate'?(v==null?'–':pct(v)):f==='dk'||f==='reg'?(v?'✓':'✕'):(v||'–');
+const cgTxt=(c,r)=>c.t==='new'?'새 블록':c.df.map(x=>`${cgL(x.f)} ${cgV(x.f,x.a,r)} → ${cgV(x.f,x.b,r)}`).join(' · ');
+const cgChip=r=>{const c=cgOf(r);return c?`<i class="chip chg" title="${esc(cgTxt(c,r))}">${c.t==='new'?'새 블록':'바뀜'}</i>`:''};
+function openCg(el){
+  const C=S.chg;if(!C||!C.n)return;S.cgFrom=el||null;
+  const items=[...C.by.values()].sort((a,b)=>a.r.y-b.r.y||a.r.m-b.r.m||a.r.ord-b.r.ord);let lastM='',h=`<p class="mut">${fullhm(C.at)}에 확인한 뒤 바뀐 블록이에요. 누르면 그 블록을 월별에서 보여 줘요.</p><div class="cgl">`;
+  items.forEach(({r,...c})=>{const mk=`${r.y}년 ${r.m}월`;if(mk!==lastM){h+=`<p class="cgm">${mk}</p>`;lastM=mk}
+    h+=`<button class="cgi" data-act="cggo" data-y="${r.y}" data-m="${r.m}" data-q="${esc(r.hull+' '+r.blk)}"><b>${esc(r.hull)} ${esc(r.blk)} <span>· ${esc(r.ven||'협력사 미정')}</span></b><span>${esc(cgTxt(c,r))}</span></button>`});
+  if(C.gone.length)h+=`<p class="cgm">엑셀에서 빠진 블록 ${C.gone.length}건</p>`+C.gone.map(g=>`<div class="cgi"><b>${esc(g.hull)} ${esc(g.blk)} <span>· ${g.y}년 ${g.m}월 · ${esc(g.ven||'협력사 미정')}</span></b></div>`).join('');
+  F('cg-b').innerHTML=h+'</div>';F('cg-t').textContent=`바뀐 블록 ${C.n}건`;
+  F('cg').hidden=false;document.body.classList.add('lock');setTimeout(()=>{F('cg').querySelector('[data-act=cgok]').focus({preventScroll:true});F('cg').querySelector('.ed-p').scrollTop=0},30);
+}
+function closeCg(back){if(F('cg').hidden)return;F('cg').hidden=true;document.body.classList.remove('lock');if(back!==false&&S.cgFrom&&document.contains(S.cgFrom))S.cgFrom.focus()}
 /* 앱에서 고친 값(ov): 엑셀에서 온 값(base) 위에 얹어서 보여 줘요.
    ov = { "월|호선|블록#순번": { f: { 칸: {v: 고친 값, b: 고칠 때 엑셀 값} }, at } }
    엑셀을 다시 올려도 그 칸의 엑셀 값이 b와 같으면 고친 값이 남고, 엑셀에서 그 칸을 다른 값으로 바꿨으면 엑셀 값이 우선이에요. */
@@ -727,7 +787,7 @@ async function publish(){
   const I=S.imp;if(!I||S.busy||!S.token)return;
   if(!S.pass){F('x-prev').insertAdjacentHTML('beforeend','<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>');return}
   S.busy=true;I.stage='prog';rImp();
-  try{await publishData(I.y,I.recs,I.name);I.stage='done';S.y=I.y;defMonth()}
+  try{await publishData(I.y,I.recs,I.name);cgAck([String(I.y)]);I.stage='done';S.y=I.y;defMonth()}
   catch(e){I.stage='pick';I.err=ghErr(e)}
   S.busy=false;render();rImp();
 }
@@ -778,7 +838,7 @@ async function autoCheck(force){
       toast('엑셀에서 블록이 많이 빠져서 자동 반영을 멈췄어요. 설정에서 확인해 주세요.');return;
     }
     A.allowOnce=false;
-    await publishData(y,recs,f.name||A.name);
+    await publishData(y,recs,f.name||A.name);cgAck([String(y)]);
     A.lastMod=f.lastModified;A.lastPub=Date.now();A.res={a:P.add.length,c:P.chg.length,d:P.del.length};A.state='ok';A.msg='';A.plan=null;A.pending=null;
     toast(`엑셀 변경을 모두에게 반영했어요 (새 ${P.add.length} · 바뀜 ${P.chg.length} · 빠짐 ${P.del.length})`);
   }catch(e){
@@ -849,6 +909,13 @@ function blank(){
 const blankHTML=B=>`<div class="blank"><p class="lead">${B.t}</p>${B.d?`<p class="meta">${B.d}</p>`:''}${B.b?`<div class="acts">${B.b}</div>`:''}</div>`;
 const ppH=v=>{const t=pp(v);return t==='변동 없음'?t:`<span class="${v>0?'up':'dn'}">${t}</span>`};
 
+function rBoardSch(){
+  const Q=schQuick(),C=S.chg||{n:0};
+  const tile=(k,l,n)=>`<button class="sqb ${k}${n?' has':''}" data-act="schgo" data-sv="${k}" aria-label="${l} ${n}건 보기"><small>${l}</small><b>${n}</b></button>`;
+  F('b-sch-in').innerHTML=`<div class="sqh"><h2>검사 일정</h2><span class="mut">${TODAY.getMonth()+1}월 ${TODAY.getDate()}일 (${WD[TODAY.getDay()]}) 기준 · 남은 블록</span></div>
+    <div class="sq">${tile('today','오늘',Q.today.length)}${tile('week','이번 주',Q.week.length)}${tile('late','지연',Q.late.length)}</div>
+    ${C.n?`<button class="cgbar" data-act="cgopen"><b>바뀐 블록 ${C.n}건</b><span>${[C.nNew?`새 ${C.nNew}`:'',C.nChg?`바뀜 ${C.nChg}`:'',C.gone.length?`빠짐 ${C.gone.length}`:''].filter(Boolean).join(' · ')} · ${fullhm(C.at)} 확인 뒤</span><span class="go">보기 ›</span></button>`:''}`;
+}
 function rBoard(){
   const k=S.metric,lab=k==='rate'?'평균 불량률':'불합격률',val=s=>k==='rate'?s.avg:s.fr;
   // 계측(불량률)·대상(불합격률)이 하나도 없으면 0%가 아니라 '계측 전'
@@ -856,6 +923,7 @@ function rBoard(){
   const B=blank(),hh=`<div class="hh"><button class="step" data-act="mprev" aria-label="이전 달"${S.m<=1?' disabled':''}>‹</button><h1>${S.y}년 ${S.m}월</h1><button class="step" data-act="mnext" aria-label="다음 달"${S.m>=12?' disabled':''}>›</button></div>`;
   document.querySelectorAll('#v-board .sec').forEach(x=>x.hidden=!!B);
   if(B){F('b-hero').innerHTML=`<div class="in">${blankHTML(B)}</div>`;return}
+  rBoardSch();
   const Y=yearCalc(S.y),cur=Y.months[S.m-1],prev=S.m>1?Y.months[S.m-2]:null,a=cur.s['전체'];
   let figs,sub='';
   if(!cur.has){
@@ -928,7 +996,7 @@ const ynChip=(l,y)=>`<i class="chip ${y?'ok':'plan'}" title="${l} ${y?'완료':'
 function rowHTML(r,showM){
   // DK·등록은 계측했거나 완료된 블록에만 의미가 있어서, 아직 안 한 블록에는 ✕를 늘어놓지 않아요
   const c=isCarry(r),yn=r.dk||r.reg||r.rate!=null||r.st==='완료';
-  return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span>${yn?`<span class="c-dk">${ynChip('DK',r.dk)}</span><span class="c-rg">${ynChip('등록',r.reg)}</span>`:''}<span class="c-ca">${c?'<i class="chip carry">이월</i>':''}${r.ed&&r.ed.length?`<i class="chip edt" title="앱에서 고친 칸: ${r.ed.map(f=>EDL[f]).join(', ')}">앱 수정</i>`:''}</span>${isAdmin()&&r.k?`<span class="c-eb"><button class="ebtn" data-act="edit" data-y="${r.y}" data-k="${esc(r.k)}" aria-label="${esc(r.hull)} ${esc(r.blk)} 수정">수정</button></span>`:''}</div>`;
+  return `<div class="row"><span class="c-id">${esc(r.hull)} <span class="k">${esc(r.blk)}</span>${showM?`<span class="mb">${r.m}월</span>`:''}</span><span class="c-st">${stChip(r.st)}</span><i class="br"></i><span class="c-ven">${esc(r.ven)||'–'}</span><span class="c-pl"><span class="lb">계획</span>${dshort(r.plan,r.y,r.m)}</span><span class="c-cf"><span class="lb">계측</span>${dshort(r.conf,r.y,r.m)}</span><i class="br"></i><span class="c-rt">${r.rate!=null?pct(r.rate):'–'}</span><span class="c-rs">${resChip(r.res)}</span>${yn?`<span class="c-dk">${ynChip('DK',r.dk)}</span><span class="c-rg">${ynChip('등록',r.reg)}</span>`:''}<span class="c-ca">${c?'<i class="chip carry">이월</i>':''}${r.ed&&r.ed.length?`<i class="chip edt" title="앱에서 고친 칸: ${r.ed.map(f=>EDL[f]).join(', ')}">앱 수정</i>`:''}${cgChip(r)}</span>${isAdmin()&&r.k?`<span class="c-eb"><button class="ebtn" data-act="edit" data-y="${r.y}" data-k="${esc(r.k)}" aria-label="${esc(r.hull)} ${esc(r.blk)} 수정">수정</button></span>`:''}</div>`;
 }
 function rList(){
   const q=S.q.trim();
@@ -949,7 +1017,17 @@ function rList(){
   F('m-list').innerHTML=loading()?'<p class="empty">불러오는 중…</p>':rows.length?(S.grp?'':hd)+body:`<p class="empty">${q?`‘${esc(q)}’ 블록을 찾지 못했어요. 호선 번호나 블록 이름 일부만 넣어 보세요.`:S.ven||S.stf?'조건에 맞는 블록이 없어요.':emptyMsg()}</p>`;
 }
 // 검사 일정: 완료 안 된 블록을 검사계획일 순으로, 같은 날끼리 묶어요 (일정 탭·카톡 공유 같이 씀)
-const schOpen=r=>r.st!=='완료'&&(r.hull||r.blk);
+// 완료로 보는 블록: 상태가 '완료'이거나, 불량률과 합부판정이 둘 다 들어간 블록
+const schDone=r=>r.st==='완료'||(r.rate!=null&&!!r.res);
+const schOpen=r=>!schDone(r)&&!!(r.hull||r.blk);
+// 오늘·이번 주·지연 (실제 오늘 날짜 기준, 불러온 모든 데이터에서)
+const pend=r=>{const p=pd(r.plan,r.y,r.m);return!p?null:p.d?new Date(p.y,p.m-1,p.d):new Date(p.y,p.m,0)};
+const isLate=r=>{if(!schOpen(r))return false;const e=pend(r);return!!e&&e<TODAY};
+function schQuick(flt){
+  const wk0=monday(TODAY),wk1=new Date(wk0.getFullYear(),wk0.getMonth(),wk0.getDate()+6),rows=S.rows.filter(r=>schOpen(r)&&(!flt||flt(r)));
+  const on=r=>{const d=pdate(r);return d};
+  return{today:rows.filter(r=>{const d=on(r);return d&&+d===+TODAY}),week:rows.filter(r=>{const d=on(r);return d&&d>=wk0&&d<=wk1}),late:rows.filter(isLate),wk0,wk1};
+}
 function schGroups(rows,y){
   const groups=[];
   for(const r of rows){const p=pd(r.plan,r.y,r.m),key=p?`${p.y}-${p.m}-${p.d||0}`:'x';let g=groups[groups.length-1];if(!g||g.key!==key){g={key,p,items:[]};groups.push(g)}g.items.push(r)}
@@ -961,18 +1039,29 @@ function schGroups(rows,y){
 }
 function rSched(){
   const open=schOpen;
-  const B=blank();F('s-chips').hidden=!!B;F('s-h').closest('.sech').hidden=!!B;F('s-ven').hidden=!!B;
+  const B=blank();F('s-chips').hidden=!!B;F('s-h').closest('.sech').hidden=!!B;F('s-ven').hidden=!!B;F('s-sv').hidden=!!B;
   if(B){F('s-list').innerHTML=blankHTML(B);return}
-  const vf=r=>!S.ven||r.ven===S.ven;
-  chips(F('s-chips'),m=>monRows(S.y,m).filter(r=>open(r)&&vf(r)).length);
+  const vf=r=>!S.ven||r.ven===S.ven,Q=schQuick(vf),sv=S.sv||'month';
+  F('s-sv').innerHTML=[['month','월별',''],['today','오늘',Q.today.length],['week','이번 주',Q.week.length],['late','지연',Q.late.length]].map(([k,l,n])=>`<button data-sv="${k}" aria-pressed="${sv===k}">${l}${k==='month'?'':`<b>${n}</b>`}</button>`).join('');
+  F('s-chips').hidden=sv!=='month';
+  if(sv==='month')chips(F('s-chips'),m=>monRows(S.y,m).filter(r=>open(r)&&vf(r)).length);
   F('s-ven').innerHTML=venChips();
-  const all=monRows(S.y,S.m).filter(vf),rows=all.filter(open).sort((a,b)=>dkey(a)-dkey(b)||a.ord-b.ord);
-  F('s-h').textContent=`${S.y}년 ${S.m}월 검사·계측 일정`;
-  F('s-cnt').textContent=all.length?`${S.ven?S.ven+' · ':''}남은 블록 ${rows.length} · 완료 ${all.length-rows.length}건은 숨김`:'';
-  if(!rows.length){F('s-list').innerHTML=`<p class="empty">${all.length?`이 달 ${S.ven?S.ven+' ':''}블록은 모두 완료됐어요.`:S.ven&&monRows(S.y,S.m).length?`이 달 ${S.ven} 블록이 없어요.`:emptyMsg()}</p>`;return}
-  const groups=schGroups(rows,S.y);
+  let all,rows,head,cnt,emp;const gy=TODAY.getFullYear();
+  if(sv==='month'){
+    all=monRows(S.y,S.m).filter(vf);rows=all.filter(open).sort((a,b)=>dkey(a)-dkey(b)||a.ord-b.ord);
+    head=`${S.y}년 ${S.m}월 검사·계측 일정`;cnt=all.length?`${S.ven?S.ven+' · ':''}남은 블록 ${rows.length} · 완료 ${all.length-rows.length}건은 숨김`:'';
+    emp=all.length?`이 달 ${S.ven?S.ven+' ':''}블록은 모두 완료됐어요.`:S.ven&&monRows(S.y,S.m).length?`이 달 ${S.ven} 블록이 없어요.`:emptyMsg();
+  }else{
+    rows=Q[sv].slice().sort((a,b)=>(+pend(a))-(+pend(b))||a.y-b.y||a.m-b.m||a.ord-b.ord);
+    head=sv==='today'?`오늘 검사 · ${TODAY.getMonth()+1}월 ${TODAY.getDate()}일 (${WD[TODAY.getDay()]})`:sv==='week'?`이번 주 검사 · ${md(Q.wk0)} (월) ~ ${md(Q.wk1)} (일)`:'지연 블록';
+    cnt=sv==='late'?`${S.ven?S.ven+' · ':''}${rows.length}건 · 계획일이 지났는데 불량률·합부판정이 없는 블록`:`${S.ven?S.ven+' · ':''}남은 블록 ${rows.length}건 · 완료(판정까지 끝난 블록)는 숨김`;
+    emp=sv==='late'?'지연된 블록이 없어요.':sv==='today'?'오늘 남은 검사가 없어요.':'이번 주 남은 검사가 없어요.';
+  }
+  F('s-h').textContent=head;F('s-cnt').textContent=cnt;
+  if(!rows.length){F('s-list').innerHTML=`<p class="empty">${emp}</p>`;return}
+  const groups=schGroups(rows,sv==='month'?S.y:gy);
   F('s-list').innerHTML=groups.map(g=>{const {lab,rel,cls}=g;
-    return `<div class="sg"><div class="sgh"><b>${lab}</b>${rel?`<span class="rel ${cls}">${rel}</span>`:''}</div>${g.items.map(r=>{const c=isCarry(r);return `<div class="si${r.st==='진행중'?' go':''}${c?' ca':''}"><span class="si-id">${esc(r.hull)} <span class="mut">${esc(r.blk)}</span></span><span class="si-m">${esc(r.ven)||'협력사 미정'}${r.conf?' · 계측 '+dshort(r.conf,r.y,r.m):''}${r.rate!=null?' · '+pct(r.rate):''}</span><span class="si-c">${stChip(r.st)}${c?'<i class="chip carry">이월</i>':''}</span></div>`}).join('')}</div>`}).join('');
+    return `<div class="sg"><div class="sgh"><b>${lab}</b>${rel?`<span class="rel ${cls}">${rel}</span>`:''}</div>${g.items.map(r=>{const c=isCarry(r),L=sv!=='late'&&isLate(r);return `<div class="si${r.st==='진행중'?' go':''}${c?' ca':''}"><span class="si-id">${esc(r.hull)} <span class="mut">${esc(r.blk)}</span></span><span class="si-m">${esc(r.ven)||'협력사 미정'}${sv!=='month'&&(r.y!==gy||r.m!==TODAY.getMonth()+1)?` · ${r.y!==gy?r.y+'년 ':''}${r.m}월 블록`:''}${r.conf?' · 계측 '+dshort(r.conf,r.y,r.m):''}${r.rate!=null?' · '+pct(r.rate):''}</span><span class="si-c">${stChip(r.st)}${c?'<i class="chip carry">이월</i>':''}${cgChip(r)}</span></div>`}).join('')}</div>`}).join('');
 }
 function rSet(){
   const ix=(S.index&&S.index.years)||{},ys=Object.keys(ix).map(Number).sort((a,b)=>a-b);
@@ -1380,7 +1469,7 @@ async function saveEdit(revert){
         break;
       }catch(e){if(t<1&&e&&e.code==='gh'&&(e.status===409||e.status===422))continue;throw e}
     }
-    S.ebusy=S.busy=false;closeEdit();render();toast(revert?'엑셀 값으로 되돌렸어요 · 1~2분 뒤 모두에게 보여요':'저장했어요 · 1~2분 뒤 모두에게 보여요');
+    cgAck([String(E.y)]);S.ebusy=S.busy=false;closeEdit();render();toast(revert?'엑셀 값으로 되돌렸어요 · 1~2분 뒤 모두에게 보여요':'저장했어요 · 1~2분 뒤 모두에게 보여요');
   }catch(e){
     S.ebusy=S.busy=false;btn.disabled=false;btn.textContent='저장 · 모두에게 반영';
     F('e-err').textContent=e&&e.code==='gone'?'이 블록이 지금 데이터에 없어요. 새로고침한 뒤 다시 해 주세요.':e&&e.code==='badpass'?'이 기기의 팀 비밀번호가 데이터와 달라요. 설정에서 확인해 주세요.':ghErr(e);
@@ -1423,6 +1512,11 @@ function act(a,el){
   if(a==='find'){setTab('month');setTimeout(()=>{const q=F('q');q.focus();q.select()},60);return}
   if(a==='vengo'){S.ven=el.dataset.v==='전체'?'':el.dataset.v;S.q='';F('q').value='';S.stf='';F('fst').value='';return setTab('month')}
   if(a==='share')return openShare(el);
+  if(a==='schgo'){S.sv=el.dataset.sv;S.ven='';return setTab('sched')}
+  if(a==='cgopen')return openCg(el);
+  if(a==='cgclose')return closeCg();
+  if(a==='cgok'){cgAck();closeCg(false);render();toast('확인했어요. 다음 업데이트부터 다시 표시해요');return}
+  if(a==='cggo'){closeCg(false);const y=+el.dataset.y;if(S.y!==y){S.y=y}S.m=+el.dataset.m;S.q=el.dataset.q;F('q').value=S.q;S.ven='';S.stf='';F('fst').value='';return setTab('month')}
   if(a==='shclose')return closeShare();
   if(a==='edit')return openEdit(el);
   if(a==='edclose')return closeEdit();
@@ -1455,6 +1549,7 @@ document.addEventListener('click',e=>{
   if(d.ven!==undefined){S.ven=d.ven;return render()}
   if(d.grp!==undefined){S.grp=d.grp==='1';keep();return rMonth()}
   if(d.pv){SH.pv=d.pv;return rShare()}
+  if(d.sv){S.sv=d.sv;return rSched()}
   if(d.shk){SH.k=d.shk;return rShare()}
 });
 document.addEventListener('change',e=>{
@@ -1467,7 +1562,7 @@ document.addEventListener('change',e=>{
 F('q').addEventListener('input',e=>{S.q=e.target.value;rList()});
 F('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='sh-q')SH.q=t.value;else if(t.id==='sh-m'){SH.m=+t.value;SH.w=''}else if(t.id==='sh-w'){if(t.value==='c'&&SH.w!=='c'){const d0=shData(),s0=d0.wk?d0.wk.s:new Date(S.y,SH.m-1,1),e0=d0.wk?d0.wk.e:new Date(S.y,SH.m,0);SH.cs=ymd(s0);SH.ce=ymd(e0)}SH.w=t.value}else if(t.id==='sh-cs')SH.cs=t.value;else if(t.id==='sh-ce')SH.ce=t.value;else if(t.name==='sh-v'){const v=t.value;SH.vs=!v?[]:t.checked?[...SH.vs,v]:SH.vs.filter(x=>x!==v);SH.vs=VEN5.filter(x=>SH.vs.includes(x));if(SH.vs.length===VEN5.length)SH.vs=[]}else if(t.id==='sh-g')SH.g=t.checked;else if(t.id==='sh-s')SH.s=t.checked;else return;rShare()});
 F('sh-q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!F('ed').hidden)closeEdit();else if(!F('sh').hidden)closeShare()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!F('ed').hidden)closeEdit();else if(!F('sh').hidden)closeShare();else if(!F('cg').hidden)closeCg()}});
 F('ed-f').addEventListener('submit',e=>{e.preventDefault();saveEdit(false)});
 F('p-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();savePass()}});
 F('t-in').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();saveToken()}});
