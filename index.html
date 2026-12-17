@@ -207,6 +207,7 @@ select{min-height:46px;font-size:16px;padding:0 10px;border:1.5px solid var(--li
 .file:focus-within{outline:3px solid var(--acc);outline-offset:2px}
 .imp{margin-top:16px;padding:16px;border:1.5px solid var(--line);border-radius:14px}
 .imp label{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700}
+.imp .iy{margin-top:10px;font-weight:700}
 .file.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 .dsum{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px}
 .dsum span{display:flex;align-items:baseline;gap:6px;font-weight:700}
@@ -483,7 +484,7 @@ button.vrow.all{padding-top:14px}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.8.1';
+const APP_VERSION='1.8.3';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1112,7 +1113,7 @@ function rImp(){
   if(I.stage==='prog'){el.innerHTML='<p>잠가서 올리는 중…</p><div class="prog"><i style="width:60%"></i></div>';return}
   if(I.stage==='done'){el.innerHTML=`<div class="imp"><p class="ok">${I.y}년 데이터를 모두에게 반영했어요. 1~2분 뒤 다른 사람 앱에도 보여요.</p><div class="acts"><button class="btn pri" data-act="goto" data-t="board">현황판 보기</button></div></div>`;return}
   const cur=S.data[I.y]?S.data[I.y].recs:[],W=withEdits(I.y,I.recs),P=diff(cur,W.recs),edn=W.kept||W.dropped?`<p class="mut">앱에서 고친 블록 ${W.kept}개는 그대로 남아요.${W.dropped?` 엑셀에서 새로 바뀐 칸 ${W.dropped}개는 엑셀 값으로 바뀌어요.`:''}</p>`:'';
-  el.innerHTML=`<div class="imp"><p><b>${esc(I.name)}</b> · 블록 ${I.recs.length}건</p><label>넣을 연도 <select id="x-year">${years().map(y=>`<option value="${y}"${y===I.y?' selected':''}>${y}년</option>`).join('')}</select></label>${S.data[I.y]||!(S.index&&S.index.years&&S.index.years[I.y])?'':'<p class="warn">이 연도의 지금 데이터를 아직 못 받아서 비교가 정확하지 않아요.</p>'}${yrWarn(I)}${edn}${!P.n?'<p class="ok">지금 데이터와 똑같아요. 바꿀 게 없어요.</p>':planHTML(P)}${I.err?`<p class="err">${esc(I.err)}</p>`:''}${S.pass?'':'<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>'}<div class="acts">${P.n?`<button class="btn pri" data-act="publish"${S.pass?'':' disabled'}>모두에게 반영</button>`:''}<button class="btn" data-act="impno">${P.n?'취소':'닫기'}</button></div></div>`;
+  el.innerHTML=`<div class="imp"><p><b>${esc(I.name)}</b> · 블록 ${I.recs.length}건</p>${I.lock?`<p class="iy">넣을 연도 <b>${I.y}년</b></p><p class="mut">공유로 받은 파일은 올해 데이터로 들어가요.</p>`:`<label>넣을 연도 <select id="x-year">${years().map(y=>`<option value="${y}"${y===I.y?' selected':''}>${y}년</option>`).join('')}</select></label>`}${S.data[I.y]||!(S.index&&S.index.years&&S.index.years[I.y])?'':'<p class="warn">이 연도의 지금 데이터를 아직 못 받아서 비교가 정확하지 않아요.</p>'}${yrWarn(I)}${edn}${!P.n?'<p class="ok">지금 데이터와 똑같아요. 바꿀 게 없어요.</p>':planHTML(P)}${I.err?`<p class="err">${esc(I.err)}</p>`:''}${S.pass?'':'<p class="err">먼저 위에서 팀 비밀번호를 정해 저장해 주세요.</p>'}<div class="acts">${P.n?`<button class="btn pri" data-act="publish"${S.pass?'':' disabled'}>모두에게 반영</button>`:''}<button class="btn" data-act="impno">${P.n?'취소':'닫기'}</button></div></div>`;
 }
 
 /* ---------- export ---------- */
@@ -1527,13 +1528,15 @@ async function savePass(){
   if(!bad&&S.rows.length){pickYear();render()}
   if(S.pass===v)F('p-msg').textContent=bad?'비밀번호가 맞지 않아요. 관리자에게 다시 확인해 주세요.':'비밀번호를 저장했어요.';
 }
-async function pickFile(f){
+async function pickFile(f,shared){
   if(!f)return;
   S.imp={stage:'read'};rImp();
   try{
-    const X=await loadX(),raw=parseWb(X,await f.arrayBuffer()),ym=/20\d\d/.exec(f.name),y=ym?+ym[0]:S.y;
+    const X=await loadX(),raw=parseWb(X,await f.arrayBuffer()),ym=/20\d\d/.exec(f.name),y=shared?TY:ym?+ym[0]:S.y;
     if(!raw.length){S.imp={stage:'bad',err:'이 파일에서 1월~12월 시트의 블록 행을 찾지 못했어요.'};return rImp()}
     S.imp={stage:'pick',name:f.name.slice(0,120),raw,y,recs:raw.map(r=>finalize(r,y))};
+    // 공유로 받은 파일은 올해 것: 연도를 고정해요. 파일 이름·검사계획일이 다른 해면 그때만 고를 수 있게 둬요
+    if(shared)S.imp.lock=!yrWarn(S.imp);
   }catch(e){S.imp={stage:'bad',err:'파일을 읽지 못했어요. 엑셀(.xlsx) 파일인지, 인터넷이 되는지 확인해 주세요.'}}
   rImp();
 }
@@ -1619,7 +1622,7 @@ async function takeShared(){
   if(!S.token){ad.open=true;F('tok-msg').textContent='공유받은 엑셀은 관리자(GitHub 토큰을 넣은 기기)만 반영할 수 있어요. 이 기기에 토큰을 넣고 다시 공유해 주세요.';toast('관리자 기기에서만 반영할 수 있어요');return}
   ad.open=true;
   if(name&&!/\.xls[xm]?$/i.test(name)){S.imp={stage:'bad',err:`엑셀 파일(.xlsx)만 반영할 수 있어요. 받은 파일: ${name.slice(0,80)}`};rImp()}
-  else await pickFile(f);
+  else await pickFile(f,true);
   setTimeout(()=>{const el=F('x-prev');if(el)el.scrollIntoView({block:'center'})},80);
 }
 
