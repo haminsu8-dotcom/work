@@ -568,7 +568,7 @@ body{margin:0}
   <form class="ed-p" id="ed-f" novalidate>
     <div class="ed-h"><div><h3 id="ed-t"></h3><p class="hint" id="ed-s"></p></div><button type="button" class="x" data-act="edclose" aria-label="닫기">✕</button></div>
     <div class="ed-b">
-      <div class="g2"><label class="fl"><span id="e-plan-l">계측일</span><input type="date" id="e-plan"></label><label class="fl"><span id="e-conf-l">검사확정/인양일</span><input type="date" id="e-conf"></label></div>
+      <div class="g2"><label class="fl"><span id="e-plan-l">검사예정일</span><input type="date" id="e-plan"></label><label class="fl"><span id="e-conf-l">검사확정/인양일</span><input type="date" id="e-conf"></label></div>
       <p class="hint" id="e-dn" hidden></p>
       <label class="fl">불량률 (%)<input id="e-rate" type="text" inputmode="decimal" autocomplete="off" placeholder="예: 6.5 · 비우면 계측 전"></label>
       <fieldset><legend>판정</legend><div class="opts" id="e-res"></div></fieldset>
@@ -584,7 +584,7 @@ body{margin:0}
 <div id="toast" class="toast" role="status" hidden><span id="t-msg"></span></div>
 <script>
 {
-const APP_VERSION='1.9.2';
+const APP_VERSION='1.9.3';
 const VEN=['연승','우솔','해양','탑재'],VEN5=[...VEN,'소조'],KEYS=[...VEN,'전체'],TABS=['board','month','sched','set'],WD='일월화수목금토';
 const F=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -613,12 +613,12 @@ const autoCarry=r=>{const c=pd(r.conf,r.y,r.m);return!!c&&(c.y*12+c.m)!==(r.y*12
 const isCarry=r=>r.carry===true||(r.carry!==false&&autoCarry(r));
 const dkey=r=>{const p=pd(r.plan,r.y,r.m);return p?p.y*10000+p.m*100+(p.d||0):Infinity};
 // 날짜 이름 — 엑셀 머리글을 따라요
-// 2026년 12월부터: D열 = 계측일(대조·탑재), E열 = 검사확정(대조)/인양일(탑재)
+// 2026년 12월부터: D열 = 검사예정일(대조)/계측일(탑재), E열 = 검사확정(대조)/인양일(탑재)
 // 그 전 달:       D열 = 검사계획(대조)/인양일(탑재), E열 = 검사확정(대조)/계측일(탑재)
 const NEWH=(y,m)=>y>2026||(y===2026&&m>=12),TJ=r=>r.ven==='탑재';
-const plL=r=>NEWH(r.y,r.m)?'계측':TJ(r)?'인양일':'계획',cfL=r=>NEWH(r.y,r.m)?(TJ(r)?'인양일':'검사확정'):(TJ(r)?'계측':'검사확정');
-const plN=r=>NEWH(r.y,r.m)?'계측일':TJ(r)?'인양일':'검사계획일',cfN=r=>NEWH(r.y,r.m)?(TJ(r)?'인양일':'검사확정일'):(TJ(r)?'계측일':'검사확정일');
-const HDR=(y,m)=>NEWH(y,m)?['계측일(대조)/계측일(탑재)','검사확정(대조)/인양일(탑재)']:['검사계획(대조)/인양일(탑재)','검사확정(대조)/계측일(탑재)'];
+const plL=r=>TJ(r)?(NEWH(r.y,r.m)?'계측':'인양일'):'검사예정',cfL=r=>NEWH(r.y,r.m)?(TJ(r)?'인양일':'검사확정'):(TJ(r)?'계측':'검사확정');
+const plN=r=>TJ(r)?(NEWH(r.y,r.m)?'계측일':'인양일'):'검사예정일',cfN=r=>NEWH(r.y,r.m)?(TJ(r)?'인양일':'검사확정일'):(TJ(r)?'계측일':'검사확정일');
+const HDR=(y,m)=>NEWH(y,m)?['검사예정일(대조)/계측일(탑재)','검사확정(대조)/인양일(탑재)']:['검사계획(대조)/인양일(탑재)','검사확정(대조)/계측일(탑재)'];
 function dshort(s,y,m,raw){
   if(!s)return'–';const p=pd(s,y,m);if(!p)return raw?String(s):esc(s);
   if(!p.d)return p.m+'월';
@@ -700,7 +700,7 @@ function loadX(){
 
 /* ---------- comparing ---------- */
 const FLDS=['m','ord','hull','blk','ven','plan','conf','dk','reg','rate','res','st','carry'];
-const VIS=[['ven','협력사'],['plan','계측일·계획일'],['conf','검사확정·인양일'],['dk','DK'],['reg','등록'],['rate','불량률'],['res','판정'],['st','상태']];
+const VIS=[['ven','협력사'],['plan','검사예정일·계측일'],['conf','검사확정·인양일'],['dk','DK'],['reg','등록'],['rate','불량률'],['res','판정'],['st','상태']];
 const same=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<1e-9:a===b;
 const fv=(k,v,r)=>k==='rate'?(v==null?'–':pct(v)):k==='dk'||k==='reg'?(v?'✓':'–'):k==='plan'||k==='conf'?dshort(v,r.y,r.m):(v?esc(v):'–');
 function diff(old,nu){
@@ -803,7 +803,7 @@ function closeCg(back){if(F('cg').hidden)return;F('cg').hidden=true;document.bod
 /* 앱에서 고친 값(ov): 엑셀에서 온 값(base) 위에 얹어서 보여 줘요.
    ov = { "월|호선|블록#순번": { f: { 칸: {v: 고친 값, b: 고칠 때 엑셀 값} }, at } }
    엑셀을 다시 올려도 그 칸의 엑셀 값이 b와 같으면 고친 값이 남고, 엑셀에서 그 칸을 다른 값으로 바꿨으면 엑셀 값이 우선이에요. */
-const EDF=['plan','conf','rate','res','st','dk','reg','act'],EDL={plan:'계측일·계획일',conf:'검사확정·인양일',rate:'불량률',res:'판정',st:'상태',dk:'DK',reg:'등록',act:'조치사항'};
+const EDF=['plan','conf','rate','res','st','dk','reg','act'],EDL={plan:'검사예정일·계측일',conf:'검사확정·인양일',rate:'불량률',res:'판정',st:'상태',dk:'DK',reg:'등록',act:'조치사항'};
 function keyMap(base){
   const n=new Map(),m=new Map();
   [...base].sort((a,b)=>a.m-b.m||a.ord-b.ord).forEach(r=>{const k0=`${r.m}|${r.hull}|${r.blk}`,i=n.get(k0)||0;n.set(k0,i+1);m.set(k0+'#'+i,r)});
@@ -1198,7 +1198,7 @@ function rSched(){
   }else{
     rows=Q[sv].slice().sort((a,b)=>(+pend(a))-(+pend(b))||a.y-b.y||a.m-b.m||a.ord-b.ord);
     head=sv==='today'?`오늘 검사 · ${TODAY.getMonth()+1}월 ${TODAY.getDate()}일 (${WD[TODAY.getDay()]})`:sv==='week'?`이번 주 검사 · ${md(Q.wk0)} (월) ~ ${md(Q.wk1)} (일)`:'지연 블록';
-    cnt=sv==='late'?`${S.ven?S.ven+' · ':''}${rows.length}건 · 계측일이 지났는데 불량률·합부판정이 없는 블록`:`${S.ven?S.ven+' · ':''}남은 블록 ${rows.length}건 · 완료(판정까지 끝난 블록)는 숨김`;
+    cnt=sv==='late'?`${S.ven?S.ven+' · ':''}${rows.length}건 · 검사예정일(탑재는 계측일)이 지났는데 불량률·합부판정이 없는 블록`:`${S.ven?S.ven+' · ':''}남은 블록 ${rows.length}건 · 완료(판정까지 끝난 블록)는 숨김`;
     emp=sv==='late'?'지연된 블록이 없어요.':sv==='today'?'오늘 남은 검사가 없어요.':'이번 주 남은 검사가 없어요.';
   }
   F('s-h').textContent=head;F('s-cnt').textContent=cnt;
@@ -1373,7 +1373,7 @@ function schText(d){
 }
 function schSheet(X,d){
   const dv=s=>{const n=serial(s);return n==null?(s||null):n};
-  const B=[[d.title],[d.sub],['계측일','요일','남은 날','호선','블록','협력사','상태','검사확정/인양일','불량률','비고']];
+  const B=[[d.title],[d.sub],['검사예정일(탑재는 계측일)','요일','남은 날','호선','블록','협력사','상태','검사확정/인양일','불량률','비고']];
   d.groups.forEach(g=>g.items.forEach(r=>B.push([g.p?dv(r.plan):(r.plan||'날짜 미정'),g.wd||null,g.rel||null,r.hull||null,r.blk||null,r.ven||null,r.st||null,dv(r.conf),r.rate,isCarry(r)?'이월':null])));
   const ws=X.utils.aoa_to_sheet(B),fz=(r,c,z)=>{const a=X.utils.encode_cell({r,c});if(ws[a]&&ws[a].t==='n')ws[a].z=z};
   for(let r=3;r<B.length;r++){fz(r,0,'yyyy-mm-dd');fz(r,7,'yyyy-mm-dd');fz(r,8,'0.0%')}
@@ -1560,7 +1560,7 @@ async function schCanvas(d){
       y+=40});
   });
   y+=10;rect(P,y,cw,1.5,C.ink);y+=22;
-  f(400,10.5);tx('완료된 블록은 빼고 계측일 순으로 묶었어요 · 정도지표 관리',P,y,'left',C.mut);y+=18;
+  f(400,10.5);tx('완료된 블록은 빼고 검사예정일(탑재는 계측일) 순으로 묶었어요 · 정도지표 관리',P,y,'left',C.mut);y+=18;
   const o2=document.createElement('canvas');o2.width=W*S3;o2.height=Math.ceil(y*S3);o2.getContext('2d').drawImage(c,0,0);
   return o2;
 }
